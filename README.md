@@ -18,7 +18,7 @@
 - **React 18 + Vite + TypeScript + Tailwind CSS + shadcn/ui (Radix UI) + Framer Motion + Sonner**
 - **Quản lý State & Cuộn 60fps:** `Zustand` + `TanStack Query` + `TanStack Virtual` (hỗ trợ hàng trăm/nghìn tin nhắn với `measureElement` mượt mà).
 - **4 Scene Three.js tải bất đồng bộ (`React.lazy` + `<Suspense>`):**
-  1. **Oryzo Scroll Intro (`IntroShowcase`):** Sân khấu WebGL đa sắc chuyển hướng 6 góc camera (`OryzoScrollCanvas`) với bong bóng chat 3D, 4 khung ảnh tính năng chat & chế độ tự trình diễn `36s`.
+  1. **Ilimitado / Oryzo Barba Scroll Intro (`IntroShowcase`):** Sân khấu WebGL đa sắc + **Lenis Smooth Scroll** + **8 hiệu ứng chuyển trang Barba/GSAP liên tục** (`Curtain Split`, `Diagonal Wipe`, `Circular Iris`, `3D Flip`, `Horizontal Spotlight Rail`, `Multi-Blinds`, `Spiral Vortex`, `Prism Converge`), dải Marquee đổi chiều theo cuộn, nút nam châm & tự trình diễn `48s`.
   2. **Chat Auth Stage (`AuthScreen`):** Bong bóng chat 3D phát sáng, 4 khung tranh tính năng chat cùng hạt pha lê đa màu xoay parallax theo con trỏ chuột.
   3. **Ambient Aurora (`GLSL Shader`):** Nền cực quang 3 sắc đồng bộ Intro theo **4 Accent Theme** (*Intro Prism*, *Emerald Solar*, *Sunset Neon*, *Cyber Aurora*) và tạo nhịp sáng nhẹ khi có tin nhắn mới đến.
   4. **Empty Chat Bubble (`EmptyChatStage`):** Biểu tượng Chat Bubble 3D có `OrbitControls` kéo xoay trực tiếp kèm phím tắt `Ctrl + K`.

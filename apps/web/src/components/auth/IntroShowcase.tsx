@@ -1,190 +1,29 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import Lenis from 'lenis';
 import {
   ArrowDown,
   ArrowRight,
-  Bot,
-  Box,
-  CheckCheck,
   Compass,
-  Gamepad2,
   Layers,
-  Mic,
   Pause,
   Play,
-  ShieldCheck,
   Sparkles,
-  Video,
-  Zap,
 } from 'lucide-react';
 import { THEME_OPTIONS } from '@/config/themes';
 import { cn } from '@/lib/utils';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { OryzoScrollStage } from '@/three/SceneStages';
-import { Button } from '@/components/ui/button';
-import { IntroVisualStage, type IntroVisualKind } from './IntroVisualStage';
+import {
+  INTRO_CHAPTERS,
+  runBarbaStyleTransition,
+} from './IntroTransitionPresets';
+import { IntroVisualStage, MagneticButton } from './IntroVisualStage';
 
-const AUTO_TOUR_DURATION_MS = 36_000;
+const AUTO_TOUR_DURATION_MS = 48_000;
 
-interface DirectionalVector {
-  x: number;
-  y: number;
-  rotate?: number;
-  scale?: number;
-}
-
-interface ChapterSpec {
-  code: string;
-  directionLabel: string;
-  textSide: 'left' | 'right';
-  visualKind: IntroVisualKind;
-  accentGradient: string;
-  badgeClass: string;
-  tag: string;
-  title: string;
-  subtitle: string;
-  specs: Array<{ label: string; value: string }>;
-  icons: React.FC<{ className?: string }>[];
-  textEnter: DirectionalVector;
-  textExit: DirectionalVector;
-  visualEnter: DirectionalVector;
-  visualExit: DirectionalVector;
-}
-
-const CHAPTERS: ChapterSpec[] = [
-  {
-    code: '01 / 06',
-    directionLabel: '↗ Tiến sâu trực diện',
-    textSide: 'left',
-    visualKind: 'hero',
-    accentGradient: 'linear-gradient(135deg, #6366f1, #06b6d4, #ec4899)',
-    badgeClass: 'bg-indigo-500/20 text-cyan-200 border-cyan-400/40',
-    tag: 'PEEK · THẾ HỆ MỚI',
-    title: 'Nhắn tin Thời gian thực rực rỡ sắc màu & Đồ họa 3D',
-    subtitle:
-      'Cuộn chuột từ từ hoặc để Tự trình diễn 36s để ngắm từng góc máy quay chuyển hướng qua 6 không gian màu sắc và giao diện chat trực quan.',
-    specs: [
-      { label: 'TỐC ĐỘ', value: '0MS OPTIMISTIC' },
-      { label: 'ĐỒ HỌA', value: 'THREE.JS ĐA SẮC' },
-      { label: 'CHẤT LƯỢNG', value: '60FPS MƯỢT MÀ' },
-    ],
-    icons: [Sparkles, Layers, ShieldCheck],
-    textEnter: { x: 0, y: 56, scale: 0.96 },
-    textExit: { x: 0, y: -44, scale: 0.96 },
-    visualEnter: { x: 0, y: 72, scale: 0.88 },
-    visualExit: { x: 0, y: -56, scale: 0.92 },
-  },
-  {
-    code: '02 / 06',
-    directionLabel: '← Quét Phải → Trái',
-    textSide: 'right',
-    visualKind: 'realtime',
-    accentGradient: 'linear-gradient(135deg, #2563eb, #14b8a6, #38bdf8)',
-    badgeClass: 'bg-sky-500/20 text-sky-200 border-sky-400/40',
-    tag: 'TRUYỀN TIN CHUẨN ZALO',
-    title: 'Gửi tức thì 0ms · 4 Trạng thái & Ảnh HD sắc nét',
-    subtitle:
-      'Bong bóng chat xuất hiện ngay khi bấm Enter, đồng bộ Đang gửi → Đã gửi → Đã nhận → Đã xem qua Socket ACK và nén ảnh WebP bằng Sharp.',
-    specs: [
-      { label: 'PHÂN TRANG', value: 'CURSOR 30 TIN' },
-      { label: 'TÌM KIẾM', value: 'KHÔNG DẤU TIẾNG VIỆT' },
-      { label: 'CHỐNG MẤT', value: 'TỰ SYNC KHI NỐI MẠNG' },
-    ],
-    icons: [CheckCheck, Zap, Box],
-    textEnter: { x: 96, y: 0 },
-    textExit: { x: -84, y: 0 },
-    visualEnter: { x: -96, y: 12, rotate: -2 },
-    visualExit: { x: 84, y: -12, rotate: 2 },
-  },
-  {
-    code: '03 / 06',
-    directionLabel: '↓ Bổ nhào Trên → Xuống',
-    textSide: 'left',
-    visualKind: 'voice-poll',
-    accentGradient: 'linear-gradient(135deg, #10b981, #f59e0b, #0ea5e9)',
-    badgeClass: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40',
-    tag: 'TƯƠNG TÁC NHÓM ĐA PHƯƠNG TIỆN',
-    title: 'Voice Note Sóng âm 2x & Bình chọn nhóm trực tiếp',
-    subtitle:
-      'Thu âm lời nhắn ngay trên trình duyệt với thanh sóng âm live và tua tốc độ 1x–2x, kết hợp khảo sát bình chọn nhóm nhảy phần trăm tức thì.',
-    specs: [
-      { label: 'GHI ÂM', value: 'SÓNG ÂM LIVE 2X' },
-      { label: 'KHẢO SÁT', value: 'VOTE REALTIME' },
-      { label: 'CODE BLOCK', value: 'COPY 1 CHẠM' },
-    ],
-    icons: [Mic, Layers, Zap],
-    textEnter: { x: 0, y: -76 },
-    textExit: { x: 0, y: 68 },
-    visualEnter: { x: 0, y: 76, scale: 0.92 },
-    visualExit: { x: 0, y: -68, scale: 0.92 },
-  },
-  {
-    code: '04 / 06',
-    directionLabel: '→ Đảo chiều Trái → Phải',
-    textSide: 'right',
-    visualKind: 'video-ai',
-    accentGradient: 'linear-gradient(135deg, #f97316, #f43f5e, #8b5cf6)',
-    badgeClass: 'bg-rose-500/20 text-rose-200 border-rose-400/40',
-    tag: 'KẾT NỐI & TRÍ TUỆ NHÂN TẠO',
-    title: 'Video Call WebRTC Chia sẻ màn hình & Trợ lý PulseAI',
-    subtitle:
-      'Gọi thoại & Video 1-1 qua Socket Signaling, chia sẻ slide thuyết trình trực tiếp, cùng PulseAI tóm tắt cuộc trò chuyện và gợi ý 3 câu trả lời nhanh.',
-    specs: [
-      { label: 'CUỘC GỌI', value: 'WEBRTC HD + SHARE' },
-      { label: 'PULSEAI', value: 'TÓM TẮT HỘI THOẠI' },
-      { label: 'BẢO MẬT', value: 'JWT + RATE LIMIT' },
-    ],
-    icons: [Video, Bot, ShieldCheck],
-    textEnter: { x: -96, y: 0 },
-    textExit: { x: 84, y: 0 },
-    visualEnter: { x: 96, y: -12, rotate: 2 },
-    visualExit: { x: -84, y: 12, rotate: -2 },
-  },
-  {
-    code: '05 / 06',
-    directionLabel: '⤴ Xoắn ốc Dưới → Lên',
-    textSide: 'left',
-    visualKind: 'fun-games',
-    accentGradient: 'linear-gradient(135deg, #d946ef, #eab308, #06b6d4)',
-    badgeClass: 'bg-fuchsia-500/20 text-fuchsia-200 border-fuchsia-400/40',
-    tag: 'TRẢI NGHIỆM VUI NHỘN 60FPS',
-    title: 'Chọc nhẹ rung màn hình, Bão Emoji & Kéo-Búa-Bao bí mật',
-    subtitle:
-      'Gửi từ khóa lễ hội để bắn pháo hoa 60fps, thả bão Emoji toàn khung hình, tung xúc xắc và đấu Kéo-Búa-Bao khóa nước đi chống gian lận.',
-    specs: [
-      { label: 'MINI-GAME', value: 'RPS + XÚC XẮC' },
-      { label: 'HIỆU ỨNG', value: 'CHỌC RUNG + PHÁO HOA' },
-      { label: 'CHỮ ĐẸP', value: 'NHẢY · CẦU VỒNG' },
-    ],
-    icons: [Gamepad2, Sparkles, Zap],
-    textEnter: { x: -64, y: 56, rotate: -1.5 },
-    textExit: { x: 56, y: -44, rotate: 1.5 },
-    visualEnter: { x: 64, y: -56, rotate: 1.5 },
-    visualExit: { x: -56, y: 44, rotate: -1.5 },
-  },
-  {
-    code: '06 / 06',
-    directionLabel: '✦ Thu toàn cảnh Panorama',
-    textSide: 'left',
-    visualKind: 'collage',
-    accentGradient: 'linear-gradient(135deg, #6366f1, #10b981, #f59e0b, #ec4899)',
-    badgeClass: 'bg-violet-500/25 text-white border-white/30',
-    tag: 'PEEK DACS4 · SẴN SÀNG',
-    title: '5 Tài khoản Demo, 135+ Tin nhắn & Kho Vault đang chờ bạn',
-    subtitle:
-      'Chọn sẵn Minh, Linh, Khoa, Trang hoặc Nam (mật khẩu 123456), tùy biến 4 bảng màu rực rỡ và phím tắt Ctrl+K — bước vào trải nghiệm ngay!',
-    specs: [
-      { label: 'TÀI KHOẢN', value: '5 DEMO CÓ SẴN' },
-      { label: 'LỊCH SỬ', value: '135+ TIN THỰC TẾ' },
-      { label: 'PHÍM TẮT', value: 'CTRL + K NHANH' },
-    ],
-    icons: [Sparkles, CheckCheck, Box],
-    textEnter: { x: 0, y: 42, scale: 0.94 },
-    textExit: { x: 0, y: -32, scale: 0.96 },
-    visualEnter: { x: 0, y: 48, scale: 0.9 },
-    visualExit: { x: 0, y: -32, scale: 0.95 },
-  },
-];
+const MARQUEE_TEXT =
+  'PEEK DACS4 // 8 BARBA-STYLE TRANSITIONS · LENIS SMOOTH SCROLL · THREE.JS SPEECH BUBBLES · 0MS SOCKET ACK · WEBRTC VIDEO · PULSEAI · ';
 
 interface IntroShowcaseProps {
   onComplete: () => void;
@@ -195,10 +34,29 @@ export const IntroShowcase: React.FC<IntroShowcaseProps> = ({ onComplete }) => {
   const setAccentTheme = useSettingsStore((s) => s.setAccentTheme);
 
   const scrollBoxRef = useRef<HTMLDivElement>(null);
+  const scrollContentRef = useRef<HTMLDivElement>(null);
+  const lenisRef = useRef<Lenis | null>(null);
+
   const progressRef = useRef(0);
   const barFillRef = useRef<HTMLDivElement>(null);
   const pctLabelRef = useRef<HTMLSpanElement>(null);
   const autoPlayRef = useRef(true);
+  const prevIdxRef = useRef(0);
+
+  // Refs cho cac lop chuyen canh Barba + GSAP + Parallax lien tuc
+  const stageRef = useRef<HTMLDivElement>(null);
+  const textWrapRef = useRef<HTMLDivElement>(null);
+  const visualWrapRef = useRef<HTMLDivElement>(null);
+  const textParallaxRef = useRef<HTMLDivElement>(null);
+  const visualParallaxRef = useRef<HTMLDivElement>(null);
+  const railTrackRef = useRef<HTMLDivElement>(null);
+
+  const curtainTopRef = useRef<HTMLDivElement>(null);
+  const curtainBottomRef = useRef<HTMLDivElement>(null);
+  const wipeSheetRef = useRef<HTMLDivElement>(null);
+  const blindsRef = useRef<HTMLDivElement>(null);
+  const marqueeInnerRef = useRef<HTMLDivElement>(null);
+  const marqueeTweenRef = useRef<gsap.core.Tween | null>(null);
 
   const [autoPlay, setAutoPlay] = useState(true);
   const [activeIdx, setActiveIdx] = useState(0);
@@ -206,6 +64,13 @@ export const IntroShowcase: React.FC<IntroShowcaseProps> = ({ onComplete }) => {
   useEffect(() => {
     autoPlayRef.current = autoPlay;
   }, [autoPlay]);
+
+  const stopAutoPlay = useCallback(() => {
+    if (autoPlayRef.current) {
+      autoPlayRef.current = false;
+      setAutoPlay(false);
+    }
+  }, []);
 
   const syncVisualProgress = useCallback((p: number) => {
     const clamped = Math.max(0, Math.min(1, p));
@@ -218,25 +83,139 @@ export const IntroShowcase: React.FC<IntroShowcaseProps> = ({ onComplete }) => {
       pctLabelRef.current.textContent = `${Math.round(clamped * 100)}%`;
     }
 
-    const nextIdx = Math.min(
-      CHAPTERS.length - 1,
-      Math.floor(clamped * CHAPTERS.length * 0.999),
-    );
+    const total = INTRO_CHAPTERS.length;
+    const nextIdx = Math.min(total - 1, Math.floor(clamped * total * 0.999));
     setActiveIdx((prev) => (prev === nextIdx ? prev : nextIdx));
-  }, []);
 
-  const stopAutoPlay = useCallback(() => {
-    if (autoPlayRef.current) {
-      autoPlayRef.current = false;
-      setAutoPlay(false);
+    // Parallax vi mo lien tuc theo tung pixel cuon trong chang hien tai
+    const slice = 1 / total;
+    const localProgress = Math.max(0, Math.min(1, (clamped - nextIdx * slice) / slice));
+    const centered = localProgress - 0.5;
+
+    if (textParallaxRef.current) {
+      textParallaxRef.current.style.transform = `translate3d(0, ${(-centered * 28).toFixed(2)}px, 0)`;
+    }
+    if (visualParallaxRef.current) {
+      visualParallaxRef.current.style.transform = `translate3d(0, ${(centered * 36).toFixed(2)}px, 0) rotateY(${(centered * 7).toFixed(2)}deg)`;
+    }
+
+    // Tai chang 05 (spotlight-rail): cuon doc keo thanh the truot ngang muot ma
+    if (railTrackRef.current && nextIdx === 4) {
+      const maxShift = Math.max(
+        0,
+        railTrackRef.current.scrollWidth - (railTrackRef.current.parentElement?.clientWidth ?? 420),
+      );
+      const shiftX = localProgress * maxShift;
+      railTrackRef.current.style.transform = `translate3d(${(-shiftX).toFixed(1)}px, 0, 0)`;
     }
   }, []);
+
+  // Khoi tao GSAP Marquee doi chieu theo van toc cuon kieu ilimitado.studio
+  useEffect(() => {
+    const el = marqueeInnerRef.current;
+    if (!el) return;
+    const tween = gsap.to(el, {
+      xPercent: -50,
+      duration: 24,
+      ease: 'none',
+      repeat: -1,
+    });
+    marqueeTweenRef.current = tween;
+    return () => {
+      tween.kill();
+      marqueeTweenRef.current = null;
+    };
+  }, []);
+
+  // Khoi tao Lenis Smooth Scroll + vong lap RAF dong bo tu cuon 48s
+  useEffect(() => {
+    const wrapper = scrollBoxRef.current;
+    const content = scrollContentRef.current;
+    if (!wrapper || !content) return;
+
+    const lenis = new Lenis({
+      wrapper,
+      content,
+      lerp: 0.085,
+      smoothWheel: true,
+      syncTouch: true,
+      wheelMultiplier: 1.05,
+    });
+    lenisRef.current = lenis;
+
+    lenis.on('virtual-scroll', stopAutoPlay);
+    lenis.on('scroll', (inst) => {
+      syncVisualProgress(inst.progress);
+
+      if (marqueeTweenRef.current) {
+        const dir = inst.direction === -1 ? -1 : 1;
+        const speedBoost = 1 + Math.min(3.4, Math.abs(inst.velocity) * 0.08);
+        gsap.to(marqueeTweenRef.current, {
+          timeScale: dir * speedBoost,
+          duration: 0.35,
+          overwrite: 'auto',
+        });
+      }
+    });
+
+    let rafId = 0;
+    let lastTime = performance.now();
+
+    const loop = (now: number) => {
+      const dt = Math.min(now - lastTime, 80);
+      lastTime = now;
+
+      if (autoPlayRef.current) {
+        const maxScroll = Math.max(1, lenis.limit || wrapper.scrollHeight - wrapper.clientHeight);
+        const nextP = Math.min(1, progressRef.current + dt / AUTO_TOUR_DURATION_MS);
+        lenis.scrollTo(nextP * maxScroll, { immediate: true, force: true });
+        syncVisualProgress(nextP);
+
+        if (nextP >= 1) {
+          autoPlayRef.current = false;
+          setAutoPlay(false);
+        }
+      }
+
+      lenis.raf(now);
+      rafId = requestAnimationFrame(loop);
+    };
+
+    rafId = requestAnimationFrame(loop);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, [stopAutoPlay, syncVisualProgress]);
+
+  // Chay Barba + GSAP hieu ung chuyen trang khac biet moi khi doi chang
+  useLayoutEffect(() => {
+    const chapter = INTRO_CHAPTERS[activeIdx];
+    const isForward = activeIdx >= prevIdxRef.current;
+    prevIdxRef.current = activeIdx;
+
+    runBarbaStyleTransition(
+      {
+        stageEl: stageRef.current,
+        textEl: textWrapRef.current,
+        visualEl: visualWrapRef.current,
+        curtainTopEl: curtainTopRef.current,
+        curtainBottomEl: curtainBottomRef.current,
+        wipeSheetEl: wipeSheetRef.current,
+        blindsContainerEl: blindsRef.current,
+      },
+      chapter.mode,
+      isForward,
+    );
+  }, [activeIdx]);
 
   const toggleAutoPlay = useCallback(() => {
     setAutoPlay((prev) => {
       const next = !prev;
-      if (next && progressRef.current >= 0.995 && scrollBoxRef.current) {
-        scrollBoxRef.current.scrollTop = 0;
+      if (next && progressRef.current >= 0.995) {
+        lenisRef.current?.scrollTo(0, { immediate: true, force: true });
         syncVisualProgress(0);
       }
       autoPlayRef.current = next;
@@ -244,55 +223,19 @@ export const IntroShowcase: React.FC<IntroShowcaseProps> = ({ onComplete }) => {
     });
   }, [syncVisualProgress]);
 
-  // Tu dong trinh dien cuon muot 36s, dung ngay neu nguoi dung cuon chuot hoac cham
-  useEffect(() => {
-    if (!autoPlay) return;
-    let rafId = 0;
-    let last = performance.now();
-
-    const step = (now: number) => {
-      const box = scrollBoxRef.current;
-      if (!box || !autoPlayRef.current) return;
-
-      const dt = Math.min(now - last, 80);
-      last = now;
-
-      const maxScroll = Math.max(1, box.scrollHeight - box.clientHeight);
-      const nextP = Math.min(1, progressRef.current + dt / AUTO_TOUR_DURATION_MS);
-
-      box.scrollTop = nextP * maxScroll;
-      syncVisualProgress(nextP);
-
-      if (nextP < 1) {
-        rafId = requestAnimationFrame(step);
-      } else {
-        autoPlayRef.current = false;
-        setAutoPlay(false);
-      }
-    };
-
-    rafId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(rafId);
-  }, [autoPlay, syncVisualProgress]);
-
-  const handleScroll = useCallback(() => {
-    const box = scrollBoxRef.current;
-    if (!box) return;
-    const maxScroll = Math.max(1, box.scrollHeight - box.clientHeight);
-    syncVisualProgress(box.scrollTop / maxScroll);
-  }, [syncVisualProgress]);
-
   const scrollToChapter = useCallback(
     (idx: number) => {
       const box = scrollBoxRef.current;
+      const lenis = lenisRef.current;
       if (!box) return;
       stopAutoPlay();
-      const maxScroll = Math.max(1, box.scrollHeight - box.clientHeight);
-      const targetP = idx / (CHAPTERS.length - 1);
-      box.scrollTo({
-        top: targetP * maxScroll,
-        behavior: 'smooth',
-      });
+      const maxScroll = Math.max(1, lenis?.limit ?? box.scrollHeight - box.clientHeight);
+      const targetY = (idx / (INTRO_CHAPTERS.length - 1)) * maxScroll;
+      if (lenis) {
+        lenis.scrollTo(targetY, { duration: 1.05 });
+      } else {
+        box.scrollTo({ top: targetY, behavior: 'smooth' });
+      }
     },
     [stopAutoPlay],
   );
@@ -321,34 +264,63 @@ export const IntroShowcase: React.FC<IntroShowcaseProps> = ({ onComplete }) => {
     return () => window.removeEventListener('keydown', onKey);
   }, [onComplete, stopAutoPlay, toggleAutoPlay]);
 
-  const chapter = CHAPTERS[activeIdx];
+  const chapter = INTRO_CHAPTERS[activeIdx];
   const isTextRight = chapter.textSide === 'right';
 
   return (
     <div
       ref={scrollBoxRef}
-      onScroll={handleScroll}
-      onWheel={stopAutoPlay}
-      onTouchStart={stopAutoPlay}
       onPointerDown={(e) => {
-        if (e.target === scrollBoxRef.current) {
-          stopAutoPlay();
-        }
+        if (e.target === scrollBoxRef.current) stopAutoPlay();
       }}
+      data-barba="wrapper"
       className="fixed inset-0 z-50 overflow-y-auto overflow-x-hidden custom-scrollbar bg-slate-950 text-white"
     >
-      {/* Duong ray cuon dai 750vh (~36s tu trinh dien) de thuong thuc tung goc may 3D */}
-      <div className="relative h-[750vh] w-full">
-        {/* Khung nhin Sticky WebGL + Storyboard */}
-        <div className="sticky top-0 flex h-screen w-full flex-col justify-between overflow-hidden p-3 sm:p-6 lg:p-8">
+      {/* Duong ray cuon dai 1000vh (~48s tu trinh dien) voi Lenis + Barba/GSAP */}
+      <div ref={scrollContentRef} className="relative h-[1000vh] w-full">
+        {/* Sticky WebGL & Stage Viewport */}
+        <div
+          data-barba="container"
+          data-barba-namespace={chapter.mode}
+          className="sticky top-0 flex h-screen w-full flex-col justify-between overflow-hidden p-3 sm:p-5 lg:p-7"
+        >
           {/* Layer 3D da sac & chuyen huong da chieu */}
           <div className="absolute inset-0 -z-10">
             <OryzoScrollStage progressRef={progressRef} />
           </div>
 
+          {/* CÁC LỚP PHỦ CHUYỂN TRANG KIỂU BARBA + ILIMITADO STUDIO */}
+          <div
+            ref={curtainTopRef}
+            className="pointer-events-none fixed inset-x-0 top-0 z-30 h-1/2 opacity-0"
+            style={{ background: chapter.accentGradient }}
+          />
+          <div
+            ref={curtainBottomRef}
+            className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-1/2 opacity-0"
+            style={{ background: chapter.accentGradient }}
+          />
+          <div
+            ref={wipeSheetRef}
+            className="pointer-events-none fixed inset-y-0 left-0 z-30 w-[120%] opacity-0"
+            style={{ background: chapter.accentGradient }}
+          />
+          <div
+            ref={blindsRef}
+            className="pointer-events-none fixed inset-0 z-30 grid grid-cols-5"
+          >
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div
+                key={i}
+                className="h-full w-full opacity-0"
+                style={{ background: chapter.accentGradient }}
+              />
+            ))}
+          </div>
+
           {/* Top Editorial HUD */}
-          <header className="relative z-10 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-            <div className="flex items-center gap-3 rounded-2xl border border-white/20 bg-slate-950/80 px-3.5 py-2 backdrop-blur-xl shadow-lg">
+          <header className="relative z-20 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+            <div className="flex items-center gap-3 rounded-2xl border border-white/20 bg-slate-950/85 px-3.5 py-2 backdrop-blur-xl shadow-lg">
               <div
                 className="flex h-8 w-8 items-center justify-center rounded-xl text-white shadow-md"
                 style={{ background: chapter.accentGradient }}
@@ -359,14 +331,18 @@ export const IntroShowcase: React.FC<IntroShowcaseProps> = ({ onComplete }) => {
                 <div className="font-display text-sm font-bold tracking-tight text-white">
                   PEEK // SHOWCASE
                 </div>
-                <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-wider text-cyan-300">
-                  <Compass className="h-3 w-3" />
+                <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] font-semibold tracking-wider text-cyan-300">
+                  <Compass className="h-3 w-3 shrink-0" />
                   <span>{chapter.directionLabel}</span>
+                  <span className="hidden md:inline text-white/40">·</span>
+                  <span className="hidden md:inline text-pink-300">
+                    {chapter.modeLabel}
+                  </span>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 rounded-2xl border border-white/20 bg-slate-950/80 px-3 py-2 backdrop-blur-xl shadow-lg">
+            <div className="flex items-center gap-2 rounded-2xl border border-white/20 bg-slate-950/85 px-3 py-2 backdrop-blur-xl shadow-lg">
               <div className="hidden sm:flex items-center gap-1.5 pr-2.5 border-r border-white/15">
                 {THEME_OPTIONS.map((t) => (
                   <button
@@ -400,7 +376,7 @@ export const IntroShowcase: React.FC<IntroShowcaseProps> = ({ onComplete }) => {
                 ) : (
                   <>
                     <Play className="h-3.5 w-3.5 text-emerald-300" />
-                    Tự cuộn 36s
+                    Tự cuộn 48s
                   </>
                 )}
               </button>
@@ -412,85 +388,72 @@ export const IntroShowcase: React.FC<IntroShowcaseProps> = ({ onComplete }) => {
                 0%
               </span>
 
-              <Button
-                size="sm"
+              <MagneticButton
                 onClick={onComplete}
-                className="h-8 gap-1.5 rounded-xl px-3.5 bg-white text-slate-950 hover:bg-cyan-100 font-bold"
+                className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-white px-3.5 text-xs font-bold text-slate-950 hover:bg-cyan-100 transition-colors cursor-pointer shadow-md"
               >
                 Mở Peek
                 <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
+              </MagneticButton>
             </div>
           </header>
 
-          {/* Main 2-Column Asymmetric Editorial Grid (Chu ro rang + Hinh chat sac mau) */}
-          <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-6xl flex-1 items-center pointer-events-none py-2 sm:py-3">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={chapter.code}
-                initial={{ opacity: 1 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0, transition: { duration: 0.2 } }}
+          {/* Main Stage duoc GSAP/Barba dieu khien hinh thai chuyen trang lien tuc */}
+          <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-6xl flex-1 items-center pointer-events-none py-1 sm:py-2">
+            <div
+              ref={stageRef}
+              className="grid w-full grid-cols-1 lg:grid-cols-12 items-center gap-3 sm:gap-5 lg:gap-6 will-change-transform"
+            >
+              {/* Khoi Chu ro net + Parallax vi mo */}
+              <div
+                ref={textWrapRef}
                 className={cn(
-                  'grid w-full grid-cols-1 lg:grid-cols-12 items-center gap-3 sm:gap-5 lg:gap-6',
+                  'pointer-events-auto lg:col-span-6 will-change-transform',
+                  isTextRight ? 'lg:order-2' : 'lg:order-1',
                 )}
               >
-                {/* Khoi Van ban ro net */}
-                <motion.div
-                  initial={{
-                    opacity: 0,
-                    x: chapter.textEnter.x,
-                    y: chapter.textEnter.y,
-                    rotate: chapter.textEnter.rotate ?? 0,
-                    scale: chapter.textEnter.scale ?? 1,
-                  }}
-                  animate={{ opacity: 1, x: 0, y: 0, rotate: 0, scale: 1 }}
-                  exit={{
-                    opacity: 0,
-                    x: chapter.textExit.x,
-                    y: chapter.textExit.y,
-                    rotate: chapter.textExit.rotate ?? 0,
-                    scale: chapter.textExit.scale ?? 1,
-                  }}
-                  transition={{ duration: 0.24, ease: 'easeOut' }}
-                  className={cn(
-                    'pointer-events-auto relative overflow-hidden rounded-3xl border border-white/20 bg-slate-950/90 p-5 sm:p-7 shadow-2xl backdrop-blur-2xl lg:col-span-6 space-y-4',
-                    isTextRight ? 'lg:order-2' : 'lg:order-1',
-                  )}
+                <div
+                  ref={textParallaxRef}
+                  className="relative overflow-hidden rounded-3xl border border-white/20 bg-slate-950/90 p-5 sm:p-7 shadow-2xl backdrop-blur-2xl space-y-3.5 sm:space-y-4 will-change-transform"
                 >
                   <div
                     className="absolute left-0 top-0 h-1.5 w-full"
                     style={{ background: chapter.accentGradient }}
                   />
 
-                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                    <span
-                      className={cn(
-                        'rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-bold tracking-wider',
-                        chapter.badgeClass,
-                      )}
-                    >
-                      {chapter.code}
-                    </span>
-                    <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-300">
-                      {chapter.tag}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={cn(
+                          'rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-bold tracking-wider',
+                          chapter.badgeClass,
+                        )}
+                      >
+                        {chapter.code}
+                      </span>
+                      <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.15em] text-slate-300">
+                        {chapter.tag}
+                      </span>
+                    </div>
+                    <span className="inline-flex items-center gap-1 rounded-md bg-white/10 px-2 py-0.5 font-mono text-[9px] font-bold text-cyan-200">
+                      <Layers className="h-2.5 w-2.5" />
+                      {chapter.modeLabel.split(' · ')[0]}
                     </span>
                   </div>
 
-                  <h1 className="font-display text-xl sm:text-3xl lg:text-[32px] font-extrabold tracking-tight leading-[1.2] text-white">
+                  <h1 className="font-display text-xl sm:text-3xl lg:text-[31px] font-extrabold tracking-tight leading-[1.18] text-white">
                     {chapter.title}
                   </h1>
 
-                  <p className="text-sm sm:text-[15px] text-slate-200 leading-relaxed">
+                  <p className="text-xs sm:text-[15px] text-slate-200 leading-relaxed">
                     {chapter.subtitle}
                   </p>
 
-                  {/* Bang thong so ky thuat ro net */}
-                  <div className="grid grid-cols-3 gap-2.5 border-t border-b border-white/15 py-3">
+                  <div className="grid grid-cols-3 gap-2 border-t border-b border-white/15 py-2.5 sm:py-3">
                     {chapter.specs.map((sp, idx) => {
                       const Icon = chapter.icons[idx] ?? Sparkles;
                       return (
-                        <div key={sp.label} className="space-y-1">
+                        <div key={sp.label} className="space-y-0.5">
                           <div className="flex items-center gap-1 font-mono text-[10px] font-semibold tracking-wider text-cyan-300">
                             <Icon className="h-3.5 w-3.5 shrink-0" />
                             <span className="truncate">{sp.label}</span>
@@ -503,76 +466,73 @@ export const IntroShowcase: React.FC<IntroShowcaseProps> = ({ onComplete }) => {
                     })}
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
-                    {activeIdx < CHAPTERS.length - 1 ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
+                    {activeIdx < INTRO_CHAPTERS.length - 1 ? (
                       <button
                         type="button"
                         onClick={() => scrollToChapter(activeIdx + 1)}
                         className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/20 transition-colors cursor-pointer"
                       >
                         <ArrowDown className="h-3.5 w-3.5 animate-bounce text-cyan-300" />
-                        Cuộn tiếp ({chapter.directionLabel.split(' ')[0]} Chặng{' '}
-                        {activeIdx + 2})
+                        Chuyển tiếp ({INTRO_CHAPTERS[activeIdx + 1].modeLabel.split(' · ')[0]})
                       </button>
                     ) : (
-                      <Button
-                        size="lg"
+                      <MagneticButton
                         onClick={onComplete}
-                        className="gap-2 rounded-xl px-6 font-bold text-white shadow-lg"
+                        strength={0.35}
+                        className="inline-flex h-11 items-center gap-2 rounded-xl px-6 text-sm font-bold text-white shadow-xl cursor-pointer"
                         style={{ background: chapter.accentGradient }}
                       >
                         Vào ngay Peek
                         <ArrowRight className="h-4 w-4" />
-                      </Button>
+                      </MagneticButton>
                     )}
 
-                    {activeIdx < CHAPTERS.length - 1 ? (
-                      <Button
-                        size="sm"
+                    {activeIdx < INTRO_CHAPTERS.length - 1 ? (
+                      <MagneticButton
                         onClick={onComplete}
-                        className="rounded-xl font-bold text-white border border-white/25"
+                        className="inline-flex h-9 items-center rounded-xl border border-white/25 px-4 text-xs font-bold text-white cursor-pointer shadow-md"
                         style={{ background: chapter.accentGradient }}
                       >
                         Vào App ngay →
-                      </Button>
+                      </MagneticButton>
                     ) : null}
                   </div>
-                </motion.div>
+                </div>
+              </div>
 
-                {/* Khoi Hinh anh Chat Da Sac */}
-                <motion.div
-                  initial={{
-                    opacity: 0,
-                    x: chapter.visualEnter.x,
-                    y: chapter.visualEnter.y,
-                    rotate: chapter.visualEnter.rotate ?? 0,
-                    scale: chapter.visualEnter.scale ?? 1,
-                  }}
-                  animate={{ opacity: 1, x: 0, y: 0, rotate: 0, scale: 1 }}
-                  exit={{
-                    opacity: 0,
-                    x: chapter.visualExit.x,
-                    y: chapter.visualExit.y,
-                    rotate: chapter.visualExit.rotate ?? 0,
-                    scale: chapter.visualExit.scale ?? 1,
-                  }}
-                  transition={{ duration: 0.28, ease: 'easeOut' }}
-                  className={cn(
-                    'pointer-events-auto lg:col-span-6',
-                    isTextRight ? 'lg:order-1' : 'lg:order-2',
-                  )}
-                >
+              {/* Khoi Visual Chat Da Sac + Parallax nguoc chieu */}
+              <div
+                ref={visualWrapRef}
+                className={cn(
+                  'pointer-events-auto lg:col-span-6 will-change-transform',
+                  isTextRight ? 'lg:order-1' : 'lg:order-2',
+                )}
+              >
+                <div ref={visualParallaxRef} className="will-change-transform">
                   <IntroVisualStage
                     kind={chapter.visualKind}
                     accentGradient={chapter.accentGradient}
+                    railTrackRef={railTrackRef}
                   />
-                </motion.div>
-              </motion.div>
-            </AnimatePresence>
+                </div>
+              </div>
+            </div>
           </main>
 
-          {/* Bottom Precision Scroll Scrubber */}
-          <footer className="relative z-10 mx-auto w-full max-w-5xl space-y-2 rounded-2xl border border-white/15 bg-slate-950/80 p-2.5 backdrop-blur-xl">
+          {/* Bottom Velocity-Reactive Marquee + 8-Chapter Scrubber */}
+          <footer className="relative z-20 mx-auto w-full max-w-6xl space-y-2 rounded-2xl border border-white/15 bg-slate-950/85 p-2.5 backdrop-blur-xl">
+            {/* Dai Marquee phan hoi van toc & doi chieu khi cuon nguoc */}
+            <div className="overflow-hidden border-b border-white/10 pb-1.5">
+              <div
+                ref={marqueeInnerRef}
+                className="flex w-max whitespace-nowrap font-mono text-[10px] font-semibold tracking-[0.2em] text-cyan-200/85 will-change-transform"
+              >
+                <span className="pr-8">{MARQUEE_TEXT}</span>
+                <span className="pr-8">{MARQUEE_TEXT}</span>
+              </div>
+            </div>
+
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
               <div
                 ref={barFillRef}
@@ -584,20 +544,22 @@ export const IntroShowcase: React.FC<IntroShowcaseProps> = ({ onComplete }) => {
               />
             </div>
 
-            <div className="flex overflow-x-auto sm:grid sm:grid-cols-6 gap-1.5 pb-0.5 custom-scrollbar">
-              {CHAPTERS.map((c, idx) => (
+            <div className="flex overflow-x-auto sm:grid sm:grid-cols-8 gap-1 pb-0.5 custom-scrollbar">
+              {INTRO_CHAPTERS.map((c, idx) => (
                 <button
                   key={c.code}
                   type="button"
                   onClick={() => scrollToChapter(idx)}
                   className={cn(
-                    'shrink-0 rounded-xl px-2.5 py-1.5 text-left font-mono text-[10px] tracking-wider transition-all cursor-pointer sm:truncate',
+                    'shrink-0 rounded-xl px-2 py-1.5 text-left font-mono text-[9.5px] tracking-wider transition-all cursor-pointer sm:truncate',
                     idx === activeIdx
                       ? 'bg-white/20 text-white font-bold shadow-sm border border-white/25'
                       : 'text-slate-300 hover:bg-white/10 hover:text-white',
                   )}
                 >
-                  <div className="truncate">{c.code} · {c.tag.split(' ')[0]}</div>
+                  <div className="truncate">
+                    {c.code.split(' ')[0]} · {c.modeLabel.split(' · ')[0]}
+                  </div>
                 </button>
               ))}
             </div>

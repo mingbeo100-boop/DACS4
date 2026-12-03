@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import gsap from 'gsap';
 import {
   Bot,
   CheckCheck,
@@ -7,9 +8,11 @@ import {
   Image as ImageIcon,
   Mic,
   PhoneCall,
+  Search,
   Sparkles,
   Trophy,
   Vote,
+  Zap,
 } from 'lucide-react';
 import chatFunGamesImg from '@/assets/intro/chat-fun-games.webp';
 import chatHeroImg from '@/assets/intro/chat-hero.webp';
@@ -20,19 +23,83 @@ import { cn } from '@/lib/utils';
 export type IntroVisualKind =
   | 'hero'
   | 'realtime'
+  | 'virtual-scroll'
   | 'voice-poll'
+  | 'spotlight-rail'
   | 'video-ai'
   | 'fun-games'
   | 'collage';
 
+interface MagneticButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  children: React.ReactNode;
+  strength?: number;
+}
+
+/**
+ * Nut hít con trỏ nam châm kiểu Ilimitado Studio (GSAP Elastic easeOut).
+ */
+export const MagneticButton: React.FC<MagneticButtonProps> = ({
+  children,
+  className,
+  strength = 0.28,
+  ...rest
+}) => {
+  const btnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const el = btnRef.current;
+    if (!el || window.matchMedia('(pointer: coarse)').matches) return;
+
+    const onMove = (e: MouseEvent) => {
+      const rect = el.getBoundingClientRect();
+      const dx = (e.clientX - (rect.left + rect.width / 2)) * strength;
+      const dy = (e.clientY - (rect.top + rect.height / 2)) * strength;
+      gsap.to(el, {
+        x: dx,
+        y: dy,
+        duration: 0.55,
+        ease: 'power4.out',
+      });
+    };
+
+    const onLeave = () => {
+      gsap.to(el, {
+        x: 0,
+        y: 0,
+        duration: 0.9,
+        ease: 'elastic.out(1, 0.45)',
+      });
+    };
+
+    el.addEventListener('mousemove', onMove);
+    el.addEventListener('mouseleave', onLeave);
+    return () => {
+      el.removeEventListener('mousemove', onMove);
+      el.removeEventListener('mouseleave', onLeave);
+      gsap.killTweensOf(el);
+    };
+  }, [strength]);
+
+  return (
+    <button ref={btnRef} type="button" className={className} {...rest}>
+      {children}
+    </button>
+  );
+};
+
 interface IntroVisualStageProps {
   kind: IntroVisualKind;
   accentGradient: string;
+  railTrackRef?: React.RefObject<HTMLDivElement>;
 }
 
-const IMAGE_BY_KIND: Record<Exclude<IntroVisualKind, 'collage'>, string> = {
+const IMAGE_BY_KIND: Record<
+  Exclude<IntroVisualKind, 'collage' | 'spotlight-rail'>,
+  string
+> = {
   hero: chatHeroImg,
   realtime: chatHeroImg,
+  'virtual-scroll': chatHeroImg,
   'voice-poll': chatVoicePollImg,
   'video-ai': chatVideoAiImg,
   'fun-games': chatFunGamesImg,
@@ -41,7 +108,89 @@ const IMAGE_BY_KIND: Record<Exclude<IntroVisualKind, 'collage'>, string> = {
 export const IntroVisualStage: React.FC<IntroVisualStageProps> = ({
   kind,
   accentGradient,
+  railTrackRef,
 }) => {
+  if (kind === 'spotlight-rail') {
+    const cards = [
+      {
+        src: chatHeroImg,
+        title: '01 · Chat 0ms & Ảnh HD',
+        sub: 'Optimistic UI + Socket ACK',
+        badge: 'ZALO SPEED',
+      },
+      {
+        src: chatVoicePollImg,
+        title: '02 · Voice 2x & Bình chọn',
+        sub: 'Sóng âm live & Poll realtime',
+        badge: 'TEAM WORK',
+      },
+      {
+        src: chatVideoAiImg,
+        title: '03 · WebRTC & PulseAI',
+        sub: 'Gọi Video + Tóm tắt AI',
+        badge: 'AI ASSIST',
+      },
+      {
+        src: chatFunGamesImg,
+        title: '04 · Game & Pháo hoa',
+        sub: 'Kéo-Búa-Bao, Xúc xắc, Nudge',
+        badge: 'FUN 60FPS',
+      },
+    ];
+
+    return (
+      <div className="relative overflow-hidden rounded-3xl border border-white/25 bg-slate-950/85 p-3 sm:p-4 shadow-2xl backdrop-blur-xl">
+        <div
+          className="pointer-events-none absolute -inset-1.5 -z-10 rounded-[28px] opacity-55 blur-xl"
+          style={{ background: accentGradient }}
+        />
+
+        <div className="mb-2.5 flex items-center justify-between px-1">
+          <span className="font-mono text-[10px] font-bold tracking-widest text-amber-300">
+            SPOTLIGHT HORIZONTAL RAIL · TỰ TRƯỢT THEO CUỘN
+          </span>
+          <span className="rounded-full bg-white/15 px-2 py-0.5 font-mono text-[10px] text-white">
+            4 MODULES →
+          </span>
+        </div>
+
+        <div className="overflow-hidden rounded-2xl">
+          <div
+            ref={railTrackRef}
+            className="flex gap-3 will-change-transform"
+            style={{ width: 'max-content' }}
+          >
+            {cards.map((card) => (
+              <div
+                key={card.title}
+                className="relative w-[220px] sm:w-[260px] shrink-0 overflow-hidden rounded-2xl border border-white/20 bg-slate-900/90"
+              >
+                <img
+                  src={card.src}
+                  alt={card.title}
+                  className="h-32 sm:h-40 w-full object-cover"
+                />
+                <div className="p-2.5 space-y-1">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="truncate text-xs font-bold text-white">
+                      {card.title}
+                    </span>
+                    <span className="shrink-0 rounded bg-amber-400/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-amber-200">
+                      {card.badge}
+                    </span>
+                  </div>
+                  <div className="truncate text-[11px] text-slate-300">
+                    {card.sub}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (kind === 'collage') {
     const tiles = [
       { src: chatHeroImg, label: 'Chat 0ms & Ảnh HD', tag: 'REALTIME' },
@@ -91,7 +240,6 @@ export const IntroVisualStage: React.FC<IntroVisualStageProps> = ({
         style={{ background: accentGradient }}
       />
 
-      {/* Hinh nen nghe thuat da sac */}
       <div className="relative aspect-[16/9] lg:aspect-[16/10] max-h-[28vh] sm:max-h-[34vh] lg:max-h-none w-full overflow-hidden">
         <img
           src={artSrc}
@@ -100,7 +248,6 @@ export const IntroVisualStage: React.FC<IntroVisualStageProps> = ({
         />
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/92 via-slate-950/35 to-slate-950/20" />
 
-        {/* UI chat thuc te phu len anh de nguoi xem thay truc quan tinh nang trong app */}
         <div className="absolute inset-0 flex flex-col justify-between p-3.5 sm:p-5">
           {kind === 'hero' ? (
             <>
@@ -121,8 +268,8 @@ export const IntroVisualStage: React.FC<IntroVisualStageProps> = ({
                   </div>
                   Minh ơi, giao diện WebGL & Shader mới phản hồi theo tin nhắn mượt quá! ✨
                 </div>
-                <div className="ml-auto max-w-[78%] rounded-2xl rounded-br-sm bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 px-3.5 py-2.5 text-xs sm:text-sm font-medium text-white shadow-lg">
-                  Đã đồng bộ 60fps + 4 chủ đề sắc màu rồi đó!
+                <div className="ml-auto max-w-[78%] rounded-2xl rounded-br-sm bg-gradient-to-r from-indigo-600 via-cyan-500 to-pink-600 px-3.5 py-2.5 text-xs sm:text-sm font-medium text-white shadow-lg">
+                  Đã đồng bộ 60fps + 4 chủ đề sắc màu trên Peek rồi đó!
                   <div className="mt-1 flex items-center justify-end gap-1 text-[10px] text-white/90">
                     <span>22:05</span>
                     <CheckCheck className="h-3.5 w-3.5 text-cyan-200" />
@@ -171,6 +318,43 @@ export const IntroVisualStage: React.FC<IntroVisualStageProps> = ({
                   <span className="font-semibold text-emerald-300">
                     Đang gửi → Đã gửi → Đã nhận → Đã xem ✓✓
                   </span>
+                </div>
+              </div>
+            </>
+          ) : null}
+
+          {kind === 'virtual-scroll' ? (
+            <>
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-950/80 px-3 py-1 font-mono text-[10px] font-bold text-cyan-300 border border-cyan-400/40 backdrop-blur-md">
+                  <Search className="h-3 w-3" />
+                  CURSOR PAGINATION & CTRL+K
+                </span>
+                <span className="rounded-full bg-violet-500/30 px-2.5 py-1 font-mono text-[10px] font-bold text-violet-100 border border-violet-400/40">
+                  1,000+ MSGS · 60FPS
+                </span>
+              </div>
+
+              <div className="space-y-2 rounded-2xl bg-slate-950/90 p-3.5 border border-cyan-400/30 backdrop-blur-xl">
+                <div className="flex items-center justify-between text-xs font-bold text-white">
+                  <span className="flex items-center gap-1.5 text-cyan-300">
+                    <Zap className="h-3.5 w-3.5" /> Truy vấn Cursor 30 tin/lần
+                  </span>
+                  <span className="font-mono text-[11px] text-emerald-300">0.8ms</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-[11px]">
+                  <div className="rounded-xl bg-white/10 px-2.5 py-1.5 text-slate-100">
+                    <div className="text-[10px] text-cyan-300 font-mono">COMPOSITE</div>
+                    <div className="font-bold">O(log N) Index</div>
+                  </div>
+                  <div className="rounded-xl bg-white/10 px-2.5 py-1.5 text-slate-100">
+                    <div className="text-[10px] text-cyan-300 font-mono">TIẾNG VIỆT</div>
+                    <div className="font-bold">&quot;vo hoang nam&quot;</div>
+                  </div>
+                  <div className="rounded-xl bg-white/10 px-2.5 py-1.5 text-slate-100">
+                    <div className="text-[10px] text-cyan-300 font-mono">CHỐNG TRÙNG</div>
+                    <div className="font-bold">Zero Overlap</div>
+                  </div>
                 </div>
               </div>
             </>
@@ -296,11 +480,7 @@ export const IntroVisualStage: React.FC<IntroVisualStageProps> = ({
         </div>
       </div>
 
-      {/* Dai mau trang tri duoi card */}
-      <div
-        className={cn('h-1.5 w-full')}
-        style={{ background: accentGradient }}
-      />
+      <div className={cn('h-1.5 w-full')} style={{ background: accentGradient }} />
     </div>
   );
 };
