@@ -6,8 +6,10 @@ import {
   Bot,
   Box,
   CheckCheck,
+  Compass,
   Gamepad2,
   Layers,
+  Mic,
   Pause,
   Play,
   ShieldCheck,
@@ -20,89 +22,167 @@ import { cn } from '@/lib/utils';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { OryzoScrollStage } from '@/three/SceneStages';
 import { Button } from '@/components/ui/button';
+import { IntroVisualStage, type IntroVisualKind } from './IntroVisualStage';
 
-const AUTO_TOUR_DURATION_MS = 24_000;
+const AUTO_TOUR_DURATION_MS = 36_000;
+
+interface DirectionalVector {
+  x: number;
+  y: number;
+  rotate?: number;
+  scale?: number;
+}
 
 interface ChapterSpec {
   code: string;
-  align: 'center' | 'left' | 'right';
+  directionLabel: string;
+  textSide: 'left' | 'right';
+  visualKind: IntroVisualKind;
+  accentGradient: string;
+  badgeClass: string;
   tag: string;
   title: string;
   subtitle: string;
   specs: Array<{ label: string; value: string }>;
   icons: React.FC<{ className?: string }>[];
+  textEnter: DirectionalVector;
+  textExit: DirectionalVector;
+  visualEnter: DirectionalVector;
+  visualExit: DirectionalVector;
 }
 
 const CHAPTERS: ChapterSpec[] = [
   {
-    code: '01 // ARCHITECTURE',
-    align: 'center',
-    tag: 'PULSECHAT CORE · DACS4',
-    title: 'Định nghĩa lại trải nghiệm Nhắn tin Thời gian thực',
+    code: '01 / 06',
+    directionLabel: '↗ Tiến sâu trực diện',
+    textSide: 'left',
+    visualKind: 'hero',
+    accentGradient: 'linear-gradient(135deg, #6366f1, #06b6d4, #ec4899)',
+    badgeClass: 'bg-indigo-500/20 text-cyan-200 border-cyan-400/40',
+    tag: 'PULSECHAT · THẾ HỆ MỚI',
+    title: 'Nhắn tin Thời gian thực rực rỡ sắc màu & Đồ họa 3D',
     subtitle:
-      'Cuộn chuột hoặc bật Tự động trình diễn để xoay camera xuyên qua kiến trúc WebGL & hệ thống truyền tin 0ms chuẩn Zalo.',
+      'Cuộn chuột từ từ hoặc để Tự trình diễn 36s để ngắm từng góc máy quay chuyển hướng qua 6 không gian màu sắc và giao diện chat trực quan.',
     specs: [
-      { label: 'GIAO DIỆN', value: 'UI MAX · GLASS' },
-      { label: 'ĐỒ HỌA', value: 'THREE.JS / GLSL' },
-      { label: 'BACKEND', value: 'PRISMA + SOCKET.IO' },
+      { label: 'TỐC ĐỘ', value: '0MS OPTIMISTIC' },
+      { label: 'ĐỒ HỌA', value: 'THREE.JS ĐA SẮC' },
+      { label: 'CHẤT LƯỢNG', value: '60FPS MƯỢT MÀ' },
     ],
     icons: [Sparkles, Layers, ShieldCheck],
+    textEnter: { x: 0, y: 56, scale: 0.96 },
+    textExit: { x: 0, y: -44, scale: 0.96 },
+    visualEnter: { x: 0, y: 72, scale: 0.88 },
+    visualExit: { x: 0, y: -56, scale: 0.92 },
   },
   {
-    code: '02 // ZERO LATENCY',
-    align: 'left',
-    tag: 'HIỆU NĂNG CHUẨN ZALO',
-    title: 'Gửi tức thì 0ms · Cuộn 60fps trên 1.000+ tin nhắn',
+    code: '02 / 06',
+    directionLabel: '← Quét Phải → Trái',
+    textSide: 'right',
+    visualKind: 'realtime',
+    accentGradient: 'linear-gradient(135deg, #2563eb, #14b8a6, #38bdf8)',
+    badgeClass: 'bg-sky-500/20 text-sky-200 border-sky-400/40',
+    tag: 'TRUYỀN TIN CHUẨN ZALO',
+    title: 'Gửi tức thì 0ms · 4 Trạng thái & Ảnh HD sắc nét',
     subtitle:
-      'Optimistic UI chèn bong bóng ngay khi nhấn Enter, đồng bộ 4 trạng thái Đang gửi → Đã gửi → Đã nhận → Đã xem qua Socket ACK và ảo hóa TanStack Virtual.',
+      'Bong bóng chat xuất hiện ngay khi bấm Enter, đồng bộ Đang gửi → Đã gửi → Đã nhận → Đã xem qua Socket ACK và nén ảnh WebP bằng Sharp.',
     specs: [
       { label: 'PHÂN TRANG', value: 'CURSOR 30 TIN' },
-      { label: 'INDEX DB', value: 'O(LOG N) COMPOSITE' },
-      { label: 'XỬ LÝ ẢNH', value: 'SHARP WEBP + HD' },
+      { label: 'TÌM KIẾM', value: 'KHÔNG DẤU TIẾNG VIỆT' },
+      { label: 'CHỐNG MẤT', value: 'TỰ SYNC KHI NỐI MẠNG' },
     ],
     icons: [CheckCheck, Zap, Box],
+    textEnter: { x: 96, y: 0 },
+    textExit: { x: -84, y: 0 },
+    visualEnter: { x: -96, y: 12, rotate: -2 },
+    visualExit: { x: 84, y: -12, rotate: 2 },
   },
   {
-    code: '03 // WEBGL ENGINE',
-    align: 'right',
-    tag: 'CREATIVE WEBGL ENGINEERING',
-    title: '3 Điểm chạm 3D nhẹ nhàng · Tự nghỉ thông minh',
+    code: '03 / 06',
+    directionLabel: '↓ Bổ nhào Trên → Xuống',
+    textSide: 'left',
+    visualKind: 'voice-poll',
+    accentGradient: 'linear-gradient(135deg, #10b981, #f59e0b, #0ea5e9)',
+    badgeClass: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40',
+    tag: 'TƯƠNG TÁC NHÓM ĐA PHƯƠNG TIỆN',
+    title: 'Voice Note Sóng âm 2x & Bình chọn nhóm trực tiếp',
     subtitle:
-      'InstancedMesh 1 draw-call, Shader cực quang nhấp sáng khi có tin mới, khóa DPR [1, 1.5], giải phóng VRAM và tự động chuyển nền CSS mượt nếu tắt 3D.',
+      'Thu âm lời nhắn ngay trên trình duyệt với thanh sóng âm live và tua tốc độ 1x–2x, kết hợp khảo sát bình chọn nhóm nhảy phần trăm tức thì.',
     specs: [
-      { label: 'CÔNG TẮC', value: 'CAO / NHẸ / TẮT' },
-      { label: 'VRAM LEAK', value: '0 MB AUTO-DISPOSE' },
-      { label: 'CHỦ ĐỀ', value: '4 ACCENT ĐỒNG BỘ' },
+      { label: 'GHI ÂM', value: 'SÓNG ÂM LIVE 2X' },
+      { label: 'KHẢO SÁT', value: 'VOTE REALTIME' },
+      { label: 'CODE BLOCK', value: 'COPY 1 CHẠM' },
     ],
-    icons: [Box, Sparkles, ShieldCheck],
+    icons: [Mic, Layers, Zap],
+    textEnter: { x: 0, y: -76 },
+    textExit: { x: 0, y: 68 },
+    visualEnter: { x: 0, y: 76, scale: 0.92 },
+    visualExit: { x: 0, y: -68, scale: 0.92 },
   },
   {
-    code: '04 // PRO & PLAY',
-    align: 'left',
-    tag: 'CÔNG CỤ NHÓM & GIẢI TRÍ',
-    title: 'WebRTC Video Call, PulseAI & Mini-Game trực tiếp',
+    code: '04 / 06',
+    directionLabel: '→ Đảo chiều Trái → Phải',
+    textSide: 'right',
+    visualKind: 'video-ai',
+    accentGradient: 'linear-gradient(135deg, #f97316, #f43f5e, #8b5cf6)',
+    badgeClass: 'bg-rose-500/20 text-rose-200 border-rose-400/40',
+    tag: 'KẾT NỐI & TRÍ TUỆ NHÂN TẠO',
+    title: 'Video Call WebRTC Chia sẻ màn hình & Trợ lý PulseAI',
     subtitle:
-      'Gọi video chia sẻ màn hình, thu âm Voice Note sóng âm 2x, Bình chọn nhóm realtime, Code Markdown có Copy, Chọc nhẹ rung màn hình và Kéo-Búa-Bao bí mật.',
+      'Gọi thoại & Video 1-1 qua Socket Signaling, chia sẻ slide thuyết trình trực tiếp, cùng PulseAI tóm tắt cuộc trò chuyện và gợi ý 3 câu trả lời nhanh.',
     specs: [
-      { label: 'TRỢ LÝ AI', value: 'TÓM TẮT & GỢI Ý' },
-      { label: 'VUI NHỘN', value: 'NUDGE + PHÁO HOA' },
+      { label: 'CUỘC GỌI', value: 'WEBRTC HD + SHARE' },
+      { label: 'PULSEAI', value: 'TÓM TẮT HỘI THOẠI' },
       { label: 'BẢO MẬT', value: 'JWT + RATE LIMIT' },
     ],
-    icons: [Video, Bot, Gamepad2],
+    icons: [Video, Bot, ShieldCheck],
+    textEnter: { x: -96, y: 0 },
+    textExit: { x: 84, y: 0 },
+    visualEnter: { x: 96, y: -12, rotate: 2 },
+    visualExit: { x: -84, y: 12, rotate: -2 },
   },
   {
-    code: '05 // READY TO LAUNCH',
-    align: 'center',
-    tag: 'SẴN SÀNG TRẢI NGHIỆM',
-    title: 'Mọi dữ liệu mẫu đã nạp sẵn — Bước vào PulseChat',
+    code: '05 / 06',
+    directionLabel: '⤴ Xoắn ốc Dưới → Lên',
+    textSide: 'left',
+    visualKind: 'fun-games',
+    accentGradient: 'linear-gradient(135deg, #d946ef, #eab308, #06b6d4)',
+    badgeClass: 'bg-fuchsia-500/20 text-fuchsia-200 border-fuchsia-400/40',
+    tag: 'TRẢI NGHIỆM VUI NHỘN 60FPS',
+    title: 'Chọc nhẹ rung màn hình, Bão Emoji & Kéo-Búa-Bao bí mật',
     subtitle:
-      '5 tài khoản mẫu (Minh, Linh, Khoa, Trang, Nam — MK 123456), nhóm đồ án ĐACS4, Kho cá nhân Vault và 135 tin nhắn lịch sử đang chờ bạn.',
+      'Gửi từ khóa lễ hội để bắn pháo hoa 60fps, thả bão Emoji toàn khung hình, tung xúc xắc và đấu Kéo-Búa-Bao khóa nước đi chống gian lận.',
     specs: [
-      { label: 'PHÍM TẮT', value: 'CTRL + K COMMAND' },
-      { label: 'GIÁM SÁT', value: 'HUD FPS & MS' },
-      { label: 'TRẠNG THÁI', value: '100% REAL DB' },
+      { label: 'MINI-GAME', value: 'RPS + XÚC XẮC' },
+      { label: 'HIỆU ỨNG', value: 'CHỌC RUNG + PHÁO HOA' },
+      { label: 'CHỮ ĐẸP', value: 'NHẢY · CẦU VỒNG' },
     ],
-    icons: [Sparkles, Zap, CheckCheck],
+    icons: [Gamepad2, Sparkles, Zap],
+    textEnter: { x: -64, y: 56, rotate: -1.5 },
+    textExit: { x: 56, y: -44, rotate: 1.5 },
+    visualEnter: { x: 64, y: -56, rotate: 1.5 },
+    visualExit: { x: -56, y: 44, rotate: -1.5 },
+  },
+  {
+    code: '06 / 06',
+    directionLabel: '✦ Thu toàn cảnh Panorama',
+    textSide: 'left',
+    visualKind: 'collage',
+    accentGradient: 'linear-gradient(135deg, #6366f1, #10b981, #f59e0b, #ec4899)',
+    badgeClass: 'bg-violet-500/25 text-white border-white/30',
+    tag: 'PULSECHAT DACS4 · SẴN SÀNG',
+    title: '5 Tài khoản Demo, 135+ Tin nhắn & Kho Vault đang chờ bạn',
+    subtitle:
+      'Chọn sẵn Minh, Linh, Khoa, Trang hoặc Nam (mật khẩu 123456), tùy biến 4 bảng màu rực rỡ và phím tắt Ctrl+K — bước vào trải nghiệm ngay!',
+    specs: [
+      { label: 'TÀI KHOẢN', value: '5 DEMO CÓ SẴN' },
+      { label: 'LỊCH SỬ', value: '135+ TIN THỰC TẾ' },
+      { label: 'PHÍM TẮT', value: 'CTRL + K NHANH' },
+    ],
+    icons: [Sparkles, CheckCheck, Box],
+    textEnter: { x: 0, y: 42, scale: 0.94 },
+    textExit: { x: 0, y: -32, scale: 0.96 },
+    visualEnter: { x: 0, y: 48, scale: 0.9 },
+    visualExit: { x: 0, y: -32, scale: 0.95 },
   },
 ];
 
@@ -164,7 +244,7 @@ export const IntroShowcase: React.FC<IntroShowcaseProps> = ({ onComplete }) => {
     });
   }, [syncVisualProgress]);
 
-  // Tu dong cuon muot 24s khong xung dot voi su kien wheel/touch cua nguoi dung
+  // Tu dong trinh dien cuon muot 36s, dung ngay neu nguoi dung cuon chuot hoac cham
   useEffect(() => {
     if (!autoPlay) return;
     let rafId = 0;
@@ -228,9 +308,12 @@ export const IntroShowcase: React.FC<IntroShowcaseProps> = ({ onComplete }) => {
         if (tag === 'BUTTON' || tag === 'A') return;
         e.preventDefault();
         toggleAutoPlay();
-      } else if (e.key === 'ArrowDown' || e.key === 'PageDown') {
-        stopAutoPlay();
-      } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+      } else if (
+        e.key === 'ArrowDown' ||
+        e.key === 'PageDown' ||
+        e.key === 'ArrowUp' ||
+        e.key === 'PageUp'
+      ) {
         stopAutoPlay();
       }
     };
@@ -239,7 +322,7 @@ export const IntroShowcase: React.FC<IntroShowcaseProps> = ({ onComplete }) => {
   }, [onComplete, stopAutoPlay, toggleAutoPlay]);
 
   const chapter = CHAPTERS[activeIdx];
-  const isCentered = chapter.align === 'center';
+  const isTextRight = chapter.textSide === 'right';
 
   return (
     <div
@@ -252,46 +335,50 @@ export const IntroShowcase: React.FC<IntroShowcaseProps> = ({ onComplete }) => {
           stopAutoPlay();
         }
       }}
-      className="fixed inset-0 z-50 overflow-y-auto overflow-x-hidden custom-scrollbar bg-background"
+      className="fixed inset-0 z-50 overflow-y-auto overflow-x-hidden custom-scrollbar bg-slate-950 text-white"
     >
-      {/* Duong ray cuon ao 500vh kieu Oryzo.ai */}
-      <div className="relative h-[500vh] w-full">
-        {/* Sticky WebGL & Storyboard Viewport */}
-        <div className="sticky top-0 flex h-screen w-full flex-col justify-between overflow-hidden p-3 sm:p-8">
-          {/* Layer 3D camera cuon truc Z */}
+      {/* Duong ray cuon dai 750vh (~36s tu trinh dien) de thuong thuc tung goc may 3D */}
+      <div className="relative h-[750vh] w-full">
+        {/* Khung nhin Sticky WebGL + Storyboard */}
+        <div className="sticky top-0 flex h-screen w-full flex-col justify-between overflow-hidden p-3 sm:p-6 lg:p-8">
+          {/* Layer 3D da sac & chuyen huong da chieu */}
           <div className="absolute inset-0 -z-10">
             <OryzoScrollStage progressRef={progressRef} />
           </div>
 
-          {/* Top Editorial HUD Bar */}
+          {/* Top Editorial HUD */}
           <header className="relative z-10 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-            <div className="flex items-center gap-3 rounded-2xl glass-panel px-3.5 py-2">
-              <div className="accent-gradient accent-glow flex h-8 w-8 items-center justify-center rounded-xl text-white">
+            <div className="flex items-center gap-3 rounded-2xl border border-white/20 bg-slate-950/80 px-3.5 py-2 backdrop-blur-xl shadow-lg">
+              <div
+                className="flex h-8 w-8 items-center justify-center rounded-xl text-white shadow-md"
+                style={{ background: chapter.accentGradient }}
+              >
                 <Sparkles className="h-4 w-4" />
               </div>
               <div>
-                <div className="font-display text-sm font-bold tracking-tight">
-                  PULSECHAT // 01
+                <div className="font-display text-sm font-bold tracking-tight text-white">
+                  PULSECHAT // SHOWCASE
                 </div>
-                <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-                  Cuộn để điều khiển 3D
+                <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-wider text-cyan-300">
+                  <Compass className="h-3 w-3" />
+                  <span>{chapter.directionLabel}</span>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 rounded-2xl glass-panel px-3 py-2">
-              <div className="hidden sm:flex items-center gap-1.5 pr-2.5 border-r border-border/60">
+            <div className="flex items-center gap-2 rounded-2xl border border-white/20 bg-slate-950/80 px-3 py-2 backdrop-blur-xl shadow-lg">
+              <div className="hidden sm:flex items-center gap-1.5 pr-2.5 border-r border-white/15">
                 {THEME_OPTIONS.map((t) => (
                   <button
                     key={t.id}
                     type="button"
                     onClick={() => setAccentTheme(t.id)}
-                    title={`Đổi màu ${t.label}`}
+                    title={`Đổi chủ đề ${t.label}`}
                     className={cn(
                       'h-4 w-4 rounded-full transition-transform cursor-pointer',
                       accentTheme === t.id
-                        ? 'scale-125 ring-2 ring-white ring-offset-2 ring-offset-background'
-                        : 'opacity-70 hover:opacity-100',
+                        ? 'scale-125 ring-2 ring-white ring-offset-2 ring-offset-slate-950'
+                        : 'opacity-75 hover:opacity-100',
                     )}
                     style={{
                       background: `linear-gradient(135deg, ${t.primaryHex}, ${t.secondaryHex})`,
@@ -303,24 +390,24 @@ export const IntroShowcase: React.FC<IntroShowcaseProps> = ({ onComplete }) => {
               <button
                 type="button"
                 onClick={toggleAutoPlay}
-                className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-medium text-muted-foreground hover:bg-accent/70 hover:text-foreground transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-semibold text-slate-100 hover:bg-white/10 transition-colors cursor-pointer"
               >
                 {autoPlay ? (
                   <>
-                    <Pause className="h-3.5 w-3.5 text-primary" />
+                    <Pause className="h-3.5 w-3.5 text-cyan-300" />
                     Tạm dừng
                   </>
                 ) : (
                   <>
-                    <Play className="h-3.5 w-3.5 text-primary" />
-                    Tự cuộn 24s
+                    <Play className="h-3.5 w-3.5 text-emerald-300" />
+                    Tự cuộn 36s
                   </>
                 )}
               </button>
 
               <span
                 ref={pctLabelRef}
-                className="rounded-lg bg-secondary/80 px-2 py-1 font-mono text-xs font-bold text-primary min-w-[44px] text-center"
+                className="rounded-lg bg-white/10 px-2 py-1 font-mono text-xs font-bold text-cyan-200 min-w-[44px] text-center"
               >
                 0%
               </span>
@@ -328,7 +415,7 @@ export const IntroShowcase: React.FC<IntroShowcaseProps> = ({ onComplete }) => {
               <Button
                 size="sm"
                 onClick={onComplete}
-                className="h-8 gap-1.5 rounded-xl px-3.5"
+                className="h-8 gap-1.5 rounded-xl px-3.5 bg-white text-slate-950 hover:bg-cyan-100 font-bold"
               >
                 Mở PulseChat
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -336,70 +423,79 @@ export const IntroShowcase: React.FC<IntroShowcaseProps> = ({ onComplete }) => {
             </div>
           </header>
 
-          {/* Editorial 3D-to-2D Storyboard Overlay (dat lech khong che khoi 3D) */}
-          <main
-            className={cn(
-              'relative z-10 mx-auto flex w-full max-w-6xl flex-1 pointer-events-none py-3 sm:py-6',
-              isCentered ? 'items-end pb-2 sm:pb-6' : 'items-end md:items-center',
-            )}
-          >
+          {/* Main 2-Column Asymmetric Editorial Grid (Chu ro rang + Hinh chat sac mau) */}
+          <main className="relative z-10 mx-auto flex min-h-0 w-full max-w-6xl flex-1 items-center pointer-events-none py-2 sm:py-3">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={chapter.code}
-                initial={{ opacity: 0, y: 12, scale: 0.985 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -10, scale: 0.985 }}
-                transition={{ duration: 0.14, ease: 'easeOut' }}
+                initial={{ opacity: 1 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0, transition: { duration: 0.2 } }}
                 className={cn(
-                  'w-full flex',
-                  isCentered
-                    ? 'justify-center'
-                    : chapter.align === 'left'
-                      ? 'justify-center md:justify-start'
-                      : 'justify-center md:justify-end',
+                  'grid w-full grid-cols-1 lg:grid-cols-12 items-center gap-3 sm:gap-5 lg:gap-6',
                 )}
               >
-                <div
+                {/* Khoi Van ban ro net */}
+                <motion.div
+                  initial={{
+                    opacity: 0,
+                    x: chapter.textEnter.x,
+                    y: chapter.textEnter.y,
+                    rotate: chapter.textEnter.rotate ?? 0,
+                    scale: chapter.textEnter.scale ?? 1,
+                  }}
+                  animate={{ opacity: 1, x: 0, y: 0, rotate: 0, scale: 1 }}
+                  exit={{
+                    opacity: 0,
+                    x: chapter.textExit.x,
+                    y: chapter.textExit.y,
+                    rotate: chapter.textExit.rotate ?? 0,
+                    scale: chapter.textExit.scale ?? 1,
+                  }}
+                  transition={{ duration: 0.24, ease: 'easeOut' }}
                   className={cn(
-                    'pointer-events-auto rounded-3xl glass-panel-strong p-5 sm:p-7 space-y-4 border border-border/70',
-                    isCentered ? 'max-w-2xl text-center' : 'max-w-lg text-left',
+                    'pointer-events-auto relative overflow-hidden rounded-3xl border border-white/20 bg-slate-950/90 p-5 sm:p-7 shadow-2xl backdrop-blur-2xl lg:col-span-6 space-y-4',
+                    isTextRight ? 'lg:order-2' : 'lg:order-1',
                   )}
                 >
                   <div
-                    className={cn(
-                      'flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-primary',
-                      isCentered && 'justify-center',
-                    )}
-                  >
-                    <span>{chapter.code}</span>
-                    <span className="text-muted-foreground">·</span>
-                    <span className="text-muted-foreground">{chapter.tag}</span>
+                    className="absolute left-0 top-0 h-1.5 w-full"
+                    style={{ background: chapter.accentGradient }}
+                  />
+
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <span
+                      className={cn(
+                        'rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-bold tracking-wider',
+                        chapter.badgeClass,
+                      )}
+                    >
+                      {chapter.code}
+                    </span>
+                    <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-300">
+                      {chapter.tag}
+                    </span>
                   </div>
 
-                  <h1 className="font-display text-xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+                  <h1 className="font-display text-xl sm:text-3xl lg:text-[32px] font-extrabold tracking-tight leading-[1.2] text-white">
                     {chapter.title}
                   </h1>
 
-                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                  <p className="text-sm sm:text-[15px] text-slate-200 leading-relaxed">
                     {chapter.subtitle}
                   </p>
 
-                  {/* Micro Architectural Spec Grid kieu Oryzo */}
-                  <div className="grid grid-cols-3 gap-2 border-t border-b border-border/60 py-2.5">
+                  {/* Bang thong so ky thuat ro net */}
+                  <div className="grid grid-cols-3 gap-2.5 border-t border-b border-white/15 py-3">
                     {chapter.specs.map((sp, idx) => {
                       const Icon = chapter.icons[idx] ?? Sparkles;
                       return (
-                        <div key={sp.label} className="space-y-0.5">
-                          <div
-                            className={cn(
-                              'flex items-center gap-1 font-mono text-[10px] tracking-wider text-muted-foreground',
-                              isCentered && 'justify-center',
-                            )}
-                          >
-                            <Icon className="h-3 w-3 text-primary shrink-0" />
+                        <div key={sp.label} className="space-y-1">
+                          <div className="flex items-center gap-1 font-mono text-[10px] font-semibold tracking-wider text-cyan-300">
+                            <Icon className="h-3.5 w-3.5 shrink-0" />
                             <span className="truncate">{sp.label}</span>
                           </div>
-                          <div className="font-mono text-[11px] sm:text-xs font-bold text-foreground truncate">
+                          <div className="font-mono text-[11px] sm:text-xs font-bold text-white truncate">
                             {sp.value}
                           </div>
                         </div>
@@ -407,26 +503,23 @@ export const IntroShowcase: React.FC<IntroShowcaseProps> = ({ onComplete }) => {
                     })}
                   </div>
 
-                  <div
-                    className={cn(
-                      'flex flex-wrap items-center gap-3 pt-0.5',
-                      isCentered ? 'justify-center' : 'justify-between',
-                    )}
-                  >
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
                     {activeIdx < CHAPTERS.length - 1 ? (
                       <button
                         type="button"
                         onClick={() => scrollToChapter(activeIdx + 1)}
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/20 transition-colors cursor-pointer"
                       >
-                        <ArrowDown className="h-3.5 w-3.5 animate-bounce text-primary" />
-                        Cuộn xuống chặng tiếp theo
+                        <ArrowDown className="h-3.5 w-3.5 animate-bounce text-cyan-300" />
+                        Cuộn tiếp ({chapter.directionLabel.split(' ')[0]} Chặng{' '}
+                        {activeIdx + 2})
                       </button>
                     ) : (
                       <Button
                         size="lg"
                         onClick={onComplete}
-                        className="gap-2 rounded-xl px-6"
+                        className="gap-2 rounded-xl px-6 font-bold text-white shadow-lg"
+                        style={{ background: chapter.accentGradient }}
                       >
                         Vào ngay PulseChat
                         <ArrowRight className="h-4 w-4" />
@@ -436,43 +529,75 @@ export const IntroShowcase: React.FC<IntroShowcaseProps> = ({ onComplete }) => {
                     {activeIdx < CHAPTERS.length - 1 ? (
                       <Button
                         size="sm"
-                        variant="secondary"
                         onClick={onComplete}
-                        className="rounded-xl"
+                        className="rounded-xl font-bold text-white border border-white/25"
+                        style={{ background: chapter.accentGradient }}
                       >
                         Vào App ngay →
                       </Button>
                     ) : null}
                   </div>
-                </div>
+                </motion.div>
+
+                {/* Khoi Hinh anh Chat Da Sac */}
+                <motion.div
+                  initial={{
+                    opacity: 0,
+                    x: chapter.visualEnter.x,
+                    y: chapter.visualEnter.y,
+                    rotate: chapter.visualEnter.rotate ?? 0,
+                    scale: chapter.visualEnter.scale ?? 1,
+                  }}
+                  animate={{ opacity: 1, x: 0, y: 0, rotate: 0, scale: 1 }}
+                  exit={{
+                    opacity: 0,
+                    x: chapter.visualExit.x,
+                    y: chapter.visualExit.y,
+                    rotate: chapter.visualExit.rotate ?? 0,
+                    scale: chapter.visualExit.scale ?? 1,
+                  }}
+                  transition={{ duration: 0.28, ease: 'easeOut' }}
+                  className={cn(
+                    'pointer-events-auto lg:col-span-6',
+                    isTextRight ? 'lg:order-1' : 'lg:order-2',
+                  )}
+                >
+                  <IntroVisualStage
+                    kind={chapter.visualKind}
+                    accentGradient={chapter.accentGradient}
+                  />
+                </motion.div>
               </motion.div>
             </AnimatePresence>
           </main>
 
           {/* Bottom Precision Scroll Scrubber */}
-          <footer className="relative z-10 mx-auto w-full max-w-4xl space-y-2">
-            <div className="h-1 w-full overflow-hidden rounded-full bg-secondary/80">
+          <footer className="relative z-10 mx-auto w-full max-w-5xl space-y-2 rounded-2xl border border-white/15 bg-slate-950/80 p-2.5 backdrop-blur-xl">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
               <div
                 ref={barFillRef}
-                className="accent-gradient h-full w-full origin-left"
-                style={{ transform: 'scaleX(0)' }}
+                className="h-full w-full origin-left transition-[background] duration-300"
+                style={{
+                  transform: 'scaleX(0)',
+                  background: chapter.accentGradient,
+                }}
               />
             </div>
 
-            <div className="flex overflow-x-auto sm:grid sm:grid-cols-5 gap-1.5 sm:gap-2 pb-0.5 custom-scrollbar">
+            <div className="flex overflow-x-auto sm:grid sm:grid-cols-6 gap-1.5 pb-0.5 custom-scrollbar">
               {CHAPTERS.map((c, idx) => (
                 <button
                   key={c.code}
                   type="button"
                   onClick={() => scrollToChapter(idx)}
                   className={cn(
-                    'shrink-0 rounded-lg px-2.5 py-1 text-left font-mono text-[10px] tracking-wider transition-colors cursor-pointer sm:truncate',
+                    'shrink-0 rounded-xl px-2.5 py-1.5 text-left font-mono text-[10px] tracking-wider transition-all cursor-pointer sm:truncate',
                     idx === activeIdx
-                      ? 'bg-primary/20 text-primary font-bold'
-                      : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
+                      ? 'bg-white/20 text-white font-bold shadow-sm border border-white/25'
+                      : 'text-slate-300 hover:bg-white/10 hover:text-white',
                   )}
                 >
-                  {c.code}
+                  <div className="truncate">{c.code} · {c.tag.split(' ')[0]}</div>
                 </button>
               ))}
             </div>
