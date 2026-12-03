@@ -381,7 +381,7 @@ export const IntroShowcase: React.FC<IntroShowcaseProps> = ({ onComplete }) => {
                         : 'opacity-75 hover:opacity-100',
                     )}
                     style={{
-                      background: `linear-gradient(135deg, ${t.primaryHex}, ${t.secondaryHex})`,
+                      background: `linear-gradient(135deg, ${t.primaryHex}, ${t.secondaryHex}, ${t.tertiaryHex})`,
                     }}
                   />
                 ))}

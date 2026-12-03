@@ -16,7 +16,7 @@ function CssAuroraFallback({ accent }: { accent: keyof typeof ACCENT_THEMES }) {
       aria-hidden
       className="h-full w-full transition-colors duration-500"
       style={{
-        background: `radial-gradient(circle at 20% 25%, ${theme.primaryHex}24 0%, transparent 52%), radial-gradient(circle at 82% 72%, ${theme.secondaryHex}22 0%, transparent 55%)`,
+        background: `radial-gradient(circle at 18% 22%, ${theme.primaryHex}36 0%, transparent 52%), radial-gradient(circle at 52% 50%, ${theme.secondaryHex}2e 0%, transparent 55%), radial-gradient(circle at 84% 76%, ${theme.tertiaryHex}34 0%, transparent 56%)`,
       }}
     />
   );

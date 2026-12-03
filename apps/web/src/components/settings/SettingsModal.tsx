@@ -176,9 +176,9 @@ export const SettingsModal: React.FC = () => {
                       )}
                     >
                       <span
-                        className="h-6 w-6 shrink-0 rounded-full ring-2 ring-white/20"
+                        className="h-6 w-6 shrink-0 rounded-full ring-2 ring-white/25"
                         style={{
-                          background: `linear-gradient(135deg, ${t.primaryHex}, ${t.secondaryHex})`,
+                          background: `linear-gradient(135deg, ${t.primaryHex}, ${t.secondaryHex}, ${t.tertiaryHex})`,
                         }}
                       />
                       <span className="text-xs font-semibold">{t.label}</span>

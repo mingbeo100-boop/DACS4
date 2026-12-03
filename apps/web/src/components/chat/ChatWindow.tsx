@@ -561,6 +561,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
         }}
         className="relative flex h-full flex-1 flex-col rounded-2xl glass-panel overflow-hidden min-w-0"
       >
+        <div className="accent-gradient h-[2px] w-full shrink-0 opacity-90" />
         {draggingOver ? (
           <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-background/80 backdrop-blur-md border-2 border-dashed border-primary rounded-2xl m-2 pointer-events-none">
             <UploadCloud className="h-12 w-12 text-primary mb-2 animate-bounce" />
@@ -590,7 +591,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                 <Archive className="h-4 w-4" />
               </div>
             ) : conversation.type === 'GROUP' ? (
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary border border-border/80">
+              <div className="prism-tint flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-primary/40">
                 <Users className="h-4 w-4 text-primary" />
               </div>
             ) : (

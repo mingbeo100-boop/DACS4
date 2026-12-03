@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ACCENT_THEMES, type AccentThemeId, type GraphicsMode } from '@pulsechat/shared';
@@ -33,6 +33,7 @@ const AuroraQuad: React.FC<AuroraSceneProps> = ({
       uTime: { value: 0 },
       uPrimaryColor: { value: new THREE.Color(...ACCENT_THEMES.indigo.primaryRgb) },
       uSecondaryColor: { value: new THREE.Color(...ACCENT_THEMES.indigo.secondaryRgb) },
+      uTertiaryColor: { value: new THREE.Color(...ACCENT_THEMES.indigo.tertiaryRgb) },
       uIsDark: { value: 1.0 },
       uPulse: { value: 0.0 },
       uQuality: { value: 1.0 },
@@ -44,6 +45,7 @@ const AuroraQuad: React.FC<AuroraSceneProps> = ({
     const theme = ACCENT_THEMES[accentTheme] ?? ACCENT_THEMES.indigo;
     uniforms.uPrimaryColor.value.setRGB(...theme.primaryRgb);
     uniforms.uSecondaryColor.value.setRGB(...theme.secondaryRgb);
+    uniforms.uTertiaryColor.value.setRGB(...theme.tertiaryRgb);
   }, [accentTheme, uniforms]);
 
   useEffect(() => {
@@ -62,8 +64,9 @@ const AuroraQuad: React.FC<AuroraSceneProps> = ({
   }, [pulseTick]);
 
   useEffect(() => {
+    const mesh = meshRef.current;
     return () => {
-      disposeObjectResources(meshRef.current);
+      disposeObjectResources(mesh);
     };
   }, []);
 
@@ -112,13 +115,14 @@ const AmbientAuroraCanvas: React.FC<AmbientAuroraCanvasProps> = ({
 }) => {
   const hidden = useDocumentHidden();
   const reduced = useReducedMotion();
-  const [cleanupFn, setCleanupFn] = useState<(() => void) | null>(null);
+  const detachRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     return () => {
-      cleanupFn?.();
+      detachRef.current?.();
+      detachRef.current = null;
     };
-  }, [cleanupFn]);
+  }, []);
 
   const paused = hidden || reduced;
 
@@ -135,8 +139,8 @@ const AmbientAuroraCanvas: React.FC<AmbientAuroraCanvasProps> = ({
         powerPreference: 'high-performance',
       }}
       onCreated={({ gl }) => {
-        const detach = attachWebGLContextHandlers(gl, onFallback);
-        setCleanupFn(() => detach);
+        detachRef.current?.();
+        detachRef.current = attachWebGLContextHandlers(gl, onFallback);
       }}
     >
       <AuroraQuad

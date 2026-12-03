@@ -19,7 +19,7 @@ export const EmptyChatStage: React.FC = () => {
       <div className="relative z-10 max-w-md space-y-3 mt-1">
         <Badge variant="secondary" className="gap-1.5 px-3 py-1">
           <Sparkles className="h-3 w-3 text-primary" />
-          Kéo chuột để xoay khối thủy tinh 3D
+          Kéo chuột để xoay biểu tượng Chat 3D
         </Badge>
 
         <h2 className="font-display text-2xl font-bold tracking-tight">

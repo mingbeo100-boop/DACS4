@@ -20,72 +20,77 @@
     --input: 220 22% 86%;
     --radius: 0.9rem;
 
-    /* Electric Indigo default */
+    /* Intro Prism default (Indigo -> Cyan -> Magenta) */
     --primary: 239 84% 62%;
     --primary-foreground: 0 0% 100%;
-    --ring: 239 84% 62%;
+    --ring: 199 89% 48%;
     --accent-from: #6366f1;
-    --accent-to: #8b5cf6;
-    --accent-glow: rgba(99, 102, 241, 0.28);
+    --accent-via: #06b6d4;
+    --accent-to: #ec4899;
+    --accent-glow: rgba(6, 182, 212, 0.32);
 
-    --glass-bg: rgba(255, 255, 255, 0.78);
-    --glass-bg-strong: rgba(255, 255, 255, 0.9);
-    --glass-border: rgba(15, 23, 42, 0.08);
-    --glass-highlight: rgba(255, 255, 255, 0.8);
+    --glass-bg: rgba(255, 255, 255, 0.82);
+    --glass-bg-strong: rgba(255, 255, 255, 0.94);
+    --glass-border: rgba(15, 23, 42, 0.1);
+    --glass-highlight: rgba(255, 255, 255, 0.85);
   }
 
   .dark {
-    --background: 225 36% 4%;
+    --background: 226 42% 5%;
     --foreground: 210 40% 98%;
-    --card: 222 36% 8%;
+    --card: 224 38% 9%;
     --card-foreground: 210 40% 98%;
-    --secondary: 222 28% 14%;
+    --secondary: 224 30% 15%;
     --secondary-foreground: 210 40% 96%;
-    --muted: 222 26% 13%;
-    --muted-foreground: 215 20% 65%;
-    --accent: 222 28% 15%;
+    --muted: 223 28% 14%;
+    --muted-foreground: 215 20% 68%;
+    --accent: 222 30% 17%;
     --accent-foreground: 210 40% 98%;
     --destructive: 0 62% 52%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 20% 18%;
-    --input: 220 20% 18%;
+    --border: 220 22% 20%;
+    --input: 220 22% 20%;
 
-    --glass-bg: rgba(14, 19, 31, 0.72);
-    --glass-bg-strong: rgba(16, 22, 36, 0.86);
-    --glass-border: rgba(255, 255, 255, 0.08);
-    --glass-highlight: rgba(255, 255, 255, 0.06);
+    --glass-bg: rgba(9, 13, 26, 0.78);
+    --glass-bg-strong: rgba(9, 14, 28, 0.9);
+    --glass-border: rgba(255, 255, 255, 0.14);
+    --glass-highlight: rgba(255, 255, 255, 0.08);
   }
 
   [data-accent='indigo'] {
     --primary: 239 84% 65%;
-    --ring: 239 84% 65%;
+    --ring: 199 89% 52%;
     --accent-from: #6366f1;
-    --accent-to: #8b5cf6;
-    --accent-glow: rgba(99, 102, 241, 0.34);
+    --accent-via: #06b6d4;
+    --accent-to: #ec4899;
+    --accent-glow: rgba(99, 102, 241, 0.38);
   }
 
   [data-accent='emerald'] {
-    --primary: 160 84% 39%;
-    --ring: 160 84% 39%;
+    --primary: 160 84% 42%;
+    --ring: 199 89% 48%;
     --accent-from: #10b981;
-    --accent-to: #14b8a6;
-    --accent-glow: rgba(16, 185, 129, 0.32);
+    --accent-via: #0ea5e9;
+    --accent-to: #f59e0b;
+    --accent-glow: rgba(16, 185, 129, 0.36);
   }
 
   [data-accent='coral'] {
-    --primary: 24 95% 53%;
-    --ring: 24 95% 53%;
+    --primary: 24 95% 54%;
+    --ring: 342 89% 60%;
     --accent-from: #f97316;
-    --accent-to: #ec4899;
-    --accent-glow: rgba(249, 115, 22, 0.32);
+    --accent-via: #f43f5e;
+    --accent-to: #8b5cf6;
+    --accent-glow: rgba(244, 63, 94, 0.36);
   }
 
   [data-accent='cyan'] {
-    --primary: 189 94% 43%;
-    --ring: 189 94% 43%;
+    --primary: 189 94% 45%;
+    --ring: 292 84% 60%;
     --accent-from: #06b6d4;
-    --accent-to: #3b82f6;
-    --accent-glow: rgba(6, 182, 212, 0.34);
+    --accent-via: #d946ef;
+    --accent-to: #eab308;
+    --accent-glow: rgba(217, 70, 239, 0.36);
   }
 
   * {
@@ -125,7 +130,21 @@
   }
 
   .accent-gradient {
-    background: linear-gradient(135deg, var(--accent-from), var(--accent-to));
+    background: linear-gradient(
+      135deg,
+      var(--accent-from) 0%,
+      var(--accent-via) 52%,
+      var(--accent-to) 100%
+    );
+  }
+
+  .prism-tint {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--accent-from) 18%, transparent),
+      color-mix(in srgb, var(--accent-via) 14%, transparent),
+      color-mix(in srgb, var(--accent-to) 16%, transparent)
+    );
   }
 
   .accent-glow {

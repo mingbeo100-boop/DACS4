@@ -94,8 +94,9 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
       {/* Desktop Modular Floating Dock */}
       <aside
         aria-label="Thanh điều hướng chính"
-        className="hidden md:flex w-[72px] shrink-0 flex-col items-center justify-between rounded-2xl glass-panel py-3.5 px-2"
+        className="relative overflow-hidden hidden md:flex w-[72px] shrink-0 flex-col items-center justify-between rounded-2xl glass-panel py-3.5 px-2"
       >
+        <div className="accent-gradient absolute left-0 top-0 h-[2px] w-full opacity-90" />
         <div className="flex flex-col items-center gap-4">
           {user ? (
             <Tooltip>

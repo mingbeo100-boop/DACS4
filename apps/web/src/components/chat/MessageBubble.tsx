@@ -239,8 +239,8 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(
                     : effect === 'confetti'
                       ? 'accent-gradient text-white ring-2 ring-amber-300/70 shadow-lg'
                       : isMe
-                        ? 'accent-gradient text-white shadow-md'
-                        : 'bg-secondary/80 text-foreground border border-border/60',
+                        ? 'accent-gradient accent-glow text-white shadow-md'
+                        : 'bg-card/85 text-foreground border border-border/80 backdrop-blur-md',
                 isHighlighted && 'ring-2 ring-primary ring-offset-2 ring-offset-background',
               )}
             >

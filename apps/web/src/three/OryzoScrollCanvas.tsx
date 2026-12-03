@@ -1,8 +1,17 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ACCENT_THEMES, type AccentThemeId, type GraphicsMode } from '@pulsechat/shared';
+import chatFunGamesImg from '@/assets/intro/chat-fun-games.webp';
+import chatHeroImg from '@/assets/intro/chat-hero.webp';
+import chatVideoAiImg from '@/assets/intro/chat-video-ai.webp';
+import chatVoicePollImg from '@/assets/intro/chat-voice-poll.webp';
 import { useDocumentHidden, useReducedMotion } from '@/hooks/useDocumentHidden';
+import {
+  INTRO_INSTANCE_COLORS,
+  createSpeechBubbleGeometry,
+  loadOwnedTextures,
+} from './chatSculptureUtils';
 import { attachWebGLContextHandlers, disposeObjectResources } from './disposeUtils';
 
 interface OryzoSceneProps {
@@ -16,24 +25,33 @@ interface OryzoSceneProps {
 
 const _dummy = new THREE.Object3D();
 
-// 6 bang mau da sac chuyen tiep theo 6 chang cuon
-const BIOME_PALETTES = [
-  { a: '#4f46e5', b: '#06b6d4', c: '#ec4899' }, // 01: Electric Indigo + Cyan + Pink
-  { a: '#2563eb', b: '#14b8a6', c: '#38bdf8' }, // 02: Deep Azure + Teal + Sky
-  { a: '#10b981', b: '#f59e0b', c: '#0ea5e9' }, // 03: Emerald + Solar Gold + Aqua
-  { a: '#f97316', b: '#f43f5e', c: '#8b5cf6' }, // 04: Sunset Coral + Rose + Violet
-  { a: '#d946ef', b: '#eab308', c: '#06b6d4' }, // 05: Neon Magenta + Yellow + Cyan
-  { a: '#6366f1', b: '#10b981', c: '#ec4899' }, // 06: Prismatic Finale
+const CHAT_CARD_URLS = [
+  chatHeroImg,
+  chatVoicePollImg,
+  chatVideoAiImg,
+  chatFunGamesImg,
 ] as const;
 
-const INSTANCE_PALETTE = [
-  new THREE.Color('#22d3ee'),
-  new THREE.Color('#a855f7'),
-  new THREE.Color('#f43f5e'),
-  new THREE.Color('#10b981'),
-  new THREE.Color('#f59e0b'),
-  new THREE.Color('#38bdf8'),
+const CARD_SLOTS: Array<{
+  pos: [number, number, number];
+  rot: [number, number, number];
+  border: string;
+}> = [
+  { pos: [-2.65, 1.35, -1.6], rot: [0.12, 0.42, -0.06], border: '#22d3ee' },
+  { pos: [2.75, 1.15, -1.35], rot: [0.08, -0.45, 0.08], border: '#10b981' },
+  { pos: [-2.45, -1.35, -1.2], rot: [-0.1, 0.36, 0.07], border: '#ec4899' },
+  { pos: [2.55, -1.25, -1.55], rot: [-0.08, -0.38, -0.06], border: '#f59e0b' },
 ];
+
+// 6 bang mau da sac chuyen tiep theo 6 chang cuon
+const BIOME_PALETTES = [
+  { a: '#4f46e5', b: '#06b6d4', c: '#ec4899' },
+  { a: '#2563eb', b: '#14b8a6', c: '#38bdf8' },
+  { a: '#10b981', b: '#f59e0b', c: '#0ea5e9' },
+  { a: '#f97316', b: '#f43f5e', c: '#8b5cf6' },
+  { a: '#d946ef', b: '#eab308', c: '#06b6d4' },
+  { a: '#6366f1', b: '#06b6d4', c: '#ec4899' },
+] as const;
 
 const PRISM_BG_VERTEX = /* glsl */ `
   varying vec2 vUv;
@@ -83,12 +101,11 @@ const PRISM_BG_FRAGMENT = /* glsl */ `
     vec3 grad = mix(uColorA, uColorB, bandA);
     grad = mix(grad, uColorC, bandB * 0.72);
 
-    // Giu nen du do sau de chu va card luon doc ro rang
     vec3 baseDark = vec3(0.045, 0.055, 0.11);
     vec3 baseLight = vec3(0.92, 0.95, 0.99);
     vec3 base = mix(baseLight, baseDark, uIsDark);
 
-    float intensity = uIsDark > 0.5 ? 0.56 : 0.34;
+    float intensity = uIsDark > 0.5 ? 0.58 : 0.35;
     intensity += clamp(abs(uVelocity) * 0.25, 0.0, 0.14);
 
     float radial = 1.0 - smoothstep(0.05, 1.05, length(uv - vec2(0.5, 0.5)));
@@ -135,8 +152,6 @@ function sampleKeyframedValue(p: number, anchors: ReadonlyArray<KeyframeAnchor>)
   return last[1];
 }
 
-// 6 moc camera chuyển hướng từ nhiều góc độ kiểu Oryzo.ai:
-// 0.0 Tiến sâu -> 0.2 Quét Phải-Trái -> 0.4 Bổ nhào Trên-Xuống -> 0.6 Quét Trái-Phải -> 0.8 Ngước Dưới-Lên -> 1.0 Toàn cảnh
 const CAM_X_TRACK: KeyframeAnchor[] = [
   [0.0, 0.0],
   [0.2, 3.25],
@@ -157,29 +172,29 @@ const CAM_Y_TRACK: KeyframeAnchor[] = [
 
 const CAM_Z_TRACK: KeyframeAnchor[] = [
   [0.0, 7.6],
-  [0.2, 5.1],
-  [0.4, 4.9],
-  [0.6, 4.4],
-  [0.8, 5.0],
-  [1.0, 6.2],
+  [0.2, 5.2],
+  [0.4, 5.0],
+  [0.6, 4.7],
+  [0.8, 5.1],
+  [1.0, 6.4],
 ];
 
 const RIG_X_TRACK: KeyframeAnchor[] = [
-  [0.0, 0.6],
-  [0.2, 1.35],
-  [0.4, -1.25],
-  [0.6, 1.3],
-  [0.8, -1.1],
+  [0.0, 0.5],
+  [0.2, 1.2],
+  [0.4, -1.15],
+  [0.6, 1.2],
+  [0.8, -1.05],
   [1.0, 0.0],
 ];
 
 const RIG_Y_TRACK: KeyframeAnchor[] = [
-  [0.0, 0.1],
+  [0.0, 0.12],
   [0.2, 0.05],
   [0.4, -0.15],
   [0.6, 0.05],
-  [0.8, 0.25],
-  [1.0, 0.55],
+  [0.8, 0.22],
+  [1.0, 0.45],
 ];
 
 const CAM_ROLL_TRACK: KeyframeAnchor[] = [
@@ -206,19 +221,30 @@ const OryzoRig: React.FC<OryzoSceneProps> = ({
 }) => {
   const sceneGroupRef = useRef<THREE.Group>(null);
   const rigRef = useRef<THREE.Group>(null);
-  const coreRef = useRef<THREE.Mesh>(null);
-  const coreMatRef = useRef<THREE.MeshPhysicalMaterial | THREE.MeshStandardMaterial | null>(null);
+  const cardsGroupRef = useRef<THREE.Group>(null);
+  const mainBubbleMatRef = useRef<THREE.MeshPhysicalMaterial | THREE.MeshStandardMaterial | null>(null);
+  const dotRefs = useRef<Array<THREE.Mesh | null>>([]);
   const ring1Ref = useRef<THREE.Mesh>(null);
   const ring2Ref = useRef<THREE.Mesh>(null);
-  const ring3Ref = useRef<THREE.Mesh>(null);
   const instancedRef = useRef<THREE.InstancedMesh>(null);
+
+  const [cardTextures, setCardTextures] = useState<THREE.Texture[]>([]);
 
   const smoothPRef = useRef(0);
   const velocityRef = useRef(0);
 
   const nodeCount = quality === 'high' ? 84 : 42;
-  const points = useMemo(() => buildOrbitalPoints(nodeCount, 2.35), [nodeCount]);
+  const points = useMemo(() => buildOrbitalPoints(nodeCount, 2.75), [nodeCount]);
   const accent = ACCENT_THEMES[accentTheme] ?? ACCENT_THEMES.indigo;
+
+  const bubbleLeftGeom = useMemo(
+    () => createSpeechBubbleGeometry(1.55, 1.08, 0.28, 0.24, 'left'),
+    [],
+  );
+  const bubbleRightGeom = useMemo(
+    () => createSpeechBubbleGeometry(1.25, 0.88, 0.24, 0.2, 'right'),
+    [],
+  );
 
   const bgUniforms = useMemo(
     () => ({
@@ -239,14 +265,22 @@ const OryzoRig: React.FC<OryzoSceneProps> = ({
   }, [isDark, bgUniforms]);
 
   useEffect(() => {
+    const cancelLoad = loadOwnedTextures(CHAT_CARD_URLS, setCardTextures);
+    return cancelLoad;
+  }, []);
+
+  useEffect(() => {
     const mesh = instancedRef.current;
     if (!mesh) return;
     points.forEach((pt, idx) => {
       _dummy.position.copy(pt);
-      _dummy.scale.setScalar(0.7 + (idx % 5) * 0.18);
+      _dummy.scale.setScalar(0.75 + (idx % 5) * 0.2);
       _dummy.updateMatrix();
       mesh.setMatrixAt(idx, _dummy.matrix);
-      mesh.setColorAt(idx, INSTANCE_PALETTE[idx % INSTANCE_PALETTE.length]);
+      mesh.setColorAt(
+        idx,
+        INTRO_INSTANCE_COLORS[idx % INTRO_INSTANCE_COLORS.length],
+      );
     });
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -256,8 +290,10 @@ const OryzoRig: React.FC<OryzoSceneProps> = ({
     const root = sceneGroupRef.current;
     return () => {
       disposeObjectResources(root);
+      bubbleLeftGeom.dispose();
+      bubbleRightGeom.dispose();
     };
-  }, []);
+  }, [bubbleLeftGeom, bubbleRightGeom]);
 
   useFrame((state, delta) => {
     if (paused || !rigRef.current) return;
@@ -271,9 +307,8 @@ const OryzoRig: React.FC<OryzoSceneProps> = ({
     smoothPRef.current = nextP;
 
     const p = nextP;
-    const velTilt = THREE.MathUtils.clamp(velocityRef.current * 0.26, -0.38, 0.38);
+    const velTilt = THREE.MathUtils.clamp(velocityRef.current * 0.24, -0.35, 0.35);
 
-    // Noi suy mau shader theo 6 chang cuon da sac
     const scaled = p * (BIOME_PALETTES.length - 1);
     const idx0 = Math.min(BIOME_PALETTES.length - 2, Math.floor(scaled));
     const idx1 = idx0 + 1;
@@ -292,15 +327,22 @@ const OryzoRig: React.FC<OryzoSceneProps> = ({
     bgUniforms.uProgress.value = p;
     bgUniforms.uVelocity.value = velocityRef.current;
 
-    if (coreMatRef.current) {
-      coreMatRef.current.color.lerp(_colorWorkA, 0.12);
-      coreMatRef.current.emissive.lerp(_colorWorkB, 0.12);
+    if (mainBubbleMatRef.current) {
+      mainBubbleMatRef.current.color.lerp(_colorWorkB, 0.1);
+      mainBubbleMatRef.current.emissive.lerp(_colorWorkA, 0.1);
     }
 
-    // Chuyen huong camera da chieu
+    // Nhay nhip 3 cham typing [...] ben trong bong bong chat 3D
+    dotRefs.current.forEach((dot, i) => {
+      if (!dot) return;
+      const wave = Math.sin(state.clock.elapsedTime * 5.2 - i * 0.85);
+      dot.position.y = 0.08 + Math.max(0, wave) * 0.14;
+      dot.scale.setScalar(0.9 + Math.max(0, wave) * 0.25);
+    });
+
     const isCompact = state.size.width < 900;
     const targetRigX = isCompact ? 0 : sampleKeyframedValue(p, RIG_X_TRACK);
-    const targetRigY = isCompact ? 0.55 : sampleKeyframedValue(p, RIG_Y_TRACK);
+    const targetRigY = isCompact ? 0.5 : sampleKeyframedValue(p, RIG_Y_TRACK);
 
     rigRef.current.position.x += (targetRigX - rigRef.current.position.x) * damp;
     rigRef.current.position.y += (targetRigY - rigRef.current.position.y) * damp;
@@ -315,43 +357,35 @@ const OryzoRig: React.FC<OryzoSceneProps> = ({
     state.camera.position.y += (camY - state.camera.position.y) * damp;
     state.camera.position.z += (camZ - state.camera.position.z) * damp;
     state.camera.lookAt(
-      rigRef.current.position.x * 0.42,
-      rigRef.current.position.y * 0.42,
+      rigRef.current.position.x * 0.4,
+      rigRef.current.position.y * 0.4,
       0,
     );
     state.camera.rotation.z +=
       sampleKeyframedValue(p, CAM_ROLL_TRACK) + velTilt * 0.14;
 
-    rigRef.current.rotation.y = p * Math.PI * 3.8 + state.clock.elapsedTime * 0.18;
-    rigRef.current.rotation.x = p * Math.PI * 1.1 + velTilt + pointerRef.current.y * 0.25;
-    rigRef.current.rotation.z = Math.sin(p * Math.PI * 2.5) * 0.34;
+    rigRef.current.rotation.y =
+      Math.sin(p * Math.PI * 2.2) * 0.55 + pointerRef.current.x * 0.28 + Math.sin(state.clock.elapsedTime * 0.35) * 0.14;
+    rigRef.current.rotation.x =
+      Math.sin(p * Math.PI * 1.6) * 0.2 + velTilt * 0.5 + pointerRef.current.y * 0.18;
 
-    const spread = Math.sin(p * Math.PI) * 0.45;
+    if (cardsGroupRef.current) {
+      cardsGroupRef.current.rotation.y = -p * Math.PI * 1.4 + state.clock.elapsedTime * 0.06;
+    }
+
+    const spread = Math.sin(p * Math.PI) * 0.38;
     if (ring1Ref.current) {
-      ring1Ref.current.rotation.x = Math.PI / 3 + p * 2.6;
-      ring1Ref.current.scale.setScalar(1 + spread * 0.28);
+      ring1Ref.current.rotation.x = Math.PI / 3 + p * 2.4;
+      ring1Ref.current.scale.setScalar(1 + spread * 0.25);
     }
     if (ring2Ref.current) {
-      ring2Ref.current.rotation.y = -p * 3.1 + state.clock.elapsedTime * 0.26;
+      ring2Ref.current.rotation.y = -p * 2.8 + state.clock.elapsedTime * 0.24;
       ring2Ref.current.scale.setScalar(1 + spread * 0.22);
-    }
-    if (ring3Ref.current) {
-      ring3Ref.current.rotation.z = p * 2.4 - state.clock.elapsedTime * 0.2;
-      ring3Ref.current.scale.setScalar(1 + spread * 0.34);
-    }
-    if (coreRef.current) {
-      const pulse =
-        1 + Math.sin(state.clock.elapsedTime * 2.2) * 0.04 + Math.abs(velTilt) * 0.16;
-      coreRef.current.scale.setScalar(pulse);
     }
   });
 
-  const segT = quality === 'high' ? 110 : 52;
-  const segR = quality === 'high' ? 22 : 12;
-
   return (
     <group ref={sceneGroupRef}>
-      {/* Nen Shader đa sắc chuyển màu theo từng chặng cuộn */}
       <mesh frustumCulled={false} renderOrder={-10}>
         <planeGeometry args={[2, 2]} />
         <shaderMaterial
@@ -363,79 +397,136 @@ const OryzoRig: React.FC<OryzoSceneProps> = ({
         />
       </mesh>
 
-      <hemisphereLight args={['#38bdf8', '#f43f5e', 1.35]} />
-      <directionalLight position={[5, 6, 5]} intensity={2.3} color="#ffffff" />
+      <hemisphereLight args={['#38bdf8', '#f43f5e', 1.4]} />
+      <directionalLight position={[5, 6, 5]} intensity={2.4} color="#ffffff" />
       <pointLight position={[-4, -3, 3]} intensity={2.8} color="#ec4899" />
       <pointLight position={[3, 2, -4]} intensity={2.6} color="#06b6d4" />
       <pointLight position={[0, -4, 2]} intensity={2.1} color="#f59e0b" />
 
       <group ref={rigRef}>
-        <mesh ref={coreRef}>
-          <torusKnotGeometry args={[0.82, 0.25, segT, segR]} />
+        {/* Bong bong chat chinh phia truoc */}
+        <mesh geometry={bubbleLeftGeom} position={[-0.22, 0.08, 0.22]} rotation={[0.06, 0.15, -0.04]}>
           {quality === 'high' ? (
             <meshPhysicalMaterial
               ref={(m) => {
-                coreMatRef.current = m;
+                mainBubbleMatRef.current = m;
               }}
               color={accent.primaryHex}
               emissive={accent.secondaryHex}
-              emissiveIntensity={0.32}
-              roughness={0.12}
-              metalness={0.28}
+              emissiveIntensity={0.35}
+              roughness={0.14}
+              metalness={0.22}
               clearcoat={1}
-              clearcoatRoughness={0.06}
+              clearcoatRoughness={0.08}
               iridescence={1}
               iridescenceIOR={1.45}
             />
           ) : (
             <meshStandardMaterial
               ref={(m) => {
-                coreMatRef.current = m;
+                mainBubbleMatRef.current = m;
               }}
               color={accent.primaryHex}
               emissive={accent.secondaryHex}
-              emissiveIntensity={0.3}
-              roughness={0.22}
-              metalness={0.45}
+              emissiveIntensity={0.32}
+              roughness={0.24}
+              metalness={0.35}
             />
           )}
         </mesh>
 
-        {/* Vong quy dao da sac: Cyan / Hong Neon / Vang Solar */}
+        {/* 3 cham typing indicator phat sang trong bong bong chat */}
+        {[-0.52, -0.22, 0.08].map((xPos, idx) => (
+          <mesh
+            key={xPos}
+            ref={(el) => {
+              dotRefs.current[idx] = el;
+            }}
+            position={[xPos, 0.08, 0.44]}
+          >
+            <sphereGeometry args={[0.095, 16, 16]} />
+            <meshStandardMaterial
+              color="#ffffff"
+              emissive="#e0f2fe"
+              emissiveIntensity={1.6}
+            />
+          </mesh>
+        ))}
+
+        {/* Bong bong phan hoi mau hong coral phia sau */}
+        <mesh geometry={bubbleRightGeom} position={[0.72, -0.32, -0.35]} rotation={[-0.08, -0.24, 0.06]}>
+          <meshStandardMaterial
+            color="#f43f5e"
+            emissive="#ec4899"
+            emissiveIntensity={0.55}
+            roughness={0.2}
+            metalness={0.45}
+          />
+        </mesh>
+
+        {/* 4 Khung tranh anh Chat 3D bay xung quanh khong gian */}
+        <group ref={cardsGroupRef}>
+          {CARD_SLOTS.map((slot, idx) => {
+            const tex = cardTextures[idx];
+            return (
+              <group key={slot.border} position={slot.pos} rotation={slot.rot}>
+                <mesh>
+                  <planeGeometry args={[1.65, 1.04]} />
+                  {tex ? (
+                    <meshBasicMaterial
+                      map={tex}
+                      transparent
+                      opacity={0.9}
+                      side={THREE.DoubleSide}
+                    />
+                  ) : (
+                    <meshStandardMaterial
+                      color={slot.border}
+                      emissive={slot.border}
+                      emissiveIntensity={0.45}
+                      transparent
+                      opacity={0.45}
+                    />
+                  )}
+                </mesh>
+                <mesh position={[0, 0, -0.02]}>
+                  <planeGeometry args={[1.73, 1.12]} />
+                  <meshBasicMaterial
+                    color={slot.border}
+                    transparent
+                    opacity={0.6}
+                    side={THREE.DoubleSide}
+                  />
+                </mesh>
+              </group>
+            );
+          })}
+        </group>
+
+        {/* Vong tin hieu ket noi */}
         <mesh ref={ring1Ref}>
-          <torusGeometry args={[1.45, 0.024, 12, 96]} />
+          <torusGeometry args={[1.75, 0.022, 12, 96]} />
           <meshStandardMaterial
             color="#22d3ee"
             emissive="#06b6d4"
             emissiveIntensity={0.85}
             roughness={0.18}
-            metalness={0.82}
+            metalness={0.8}
           />
         </mesh>
 
         <mesh ref={ring2Ref} rotation={[0, 0, Math.PI / 4]}>
-          <torusGeometry args={[1.76, 0.018, 10, 96]} />
+          <torusGeometry args={[2.12, 0.016, 10, 96]} />
           <meshStandardMaterial
             color="#f472b6"
             emissive="#ec4899"
             emissiveIntensity={0.75}
             transparent
-            opacity={0.85}
+            opacity={0.82}
           />
         </mesh>
 
-        <mesh ref={ring3Ref} rotation={[Math.PI / 2.5, Math.PI / 5, 0]}>
-          <torusGeometry args={[2.06, 0.014, 10, 96]} />
-          <meshStandardMaterial
-            color="#fbbf24"
-            emissive="#f59e0b"
-            emissiveIntensity={0.7}
-            transparent
-            opacity={0.78}
-          />
-        </mesh>
-
-        {/* Dam may hat phan quang da mau (1 Draw call) */}
+        {/* Hat tinh the da sac (1 Draw call) */}
         <instancedMesh ref={instancedRef} args={[undefined, undefined, nodeCount]}>
           <octahedronGeometry args={[0.048, 0]} />
           <meshStandardMaterial

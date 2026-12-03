@@ -62,15 +62,16 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
   return (
     <section
       aria-label="Danh sách cuộc trò chuyện"
-      className="flex h-full w-full md:w-[320px] lg:w-[340px] shrink-0 flex-col rounded-2xl glass-panel overflow-hidden"
+      className="relative flex h-full w-full md:w-[320px] lg:w-[340px] shrink-0 flex-col rounded-2xl glass-panel overflow-hidden"
     >
+      <div className="accent-gradient h-[2px] w-full shrink-0 opacity-90" />
       {/* Header Sidebar */}
-      <div className="flex items-center justify-between px-4 pt-4 pb-3">
+      <div className="flex items-center justify-between px-4 pt-3.5 pb-3">
         <div className="flex items-center gap-2">
           <span className="font-display text-lg font-bold tracking-tight">
             Đoạn chat
           </span>
-          <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary">
+          <span className="accent-gradient rounded-full px-2 py-0.5 text-[11px] font-bold text-white shadow-sm">
             {conversations.length}
           </span>
         </div>
@@ -150,7 +151,7 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
                   className={cn(
                     'group flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition-all cursor-pointer',
                     isSelected
-                      ? 'bg-primary/15 border border-primary/35 shadow-sm'
+                      ? 'prism-tint border border-primary/45 shadow-sm'
                       : 'border border-transparent hover:bg-accent/55',
                   )}
                 >

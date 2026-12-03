@@ -6,6 +6,7 @@ import {
   Mail,
   Moon,
   Phone,
+  PlayCircle,
   Sparkles,
   Sun,
   User as UserIcon,
@@ -17,6 +18,7 @@ import { ApiRequestError, authApi } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useSettingsStore } from '@/stores/useSettingsStore';
+import { useUiStore } from '@/stores/useUiStore';
 import { AuthHeroBackdrop } from '@/three/SceneStages';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,14 +26,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export const AuthScreen: React.FC = () => {
   const setAuth = useAuthStore((s) => s.setAuth);
-  const {
-    themeMode,
-    toggleThemeMode,
-    accentTheme,
-    setAccentTheme,
-    graphics3d,
-    cycleGraphics3d,
-  } = useSettingsStore();
+  const setIntroOpen = useUiStore((s) => s.setIntroOpen);
+  const themeMode = useSettingsStore((s) => s.themeMode);
+  const toggleThemeMode = useSettingsStore((s) => s.toggleThemeMode);
+  const accentTheme = useSettingsStore((s) => s.accentTheme);
+  const setAccentTheme = useSettingsStore((s) => s.setAccentTheme);
+  const graphics3d = useSettingsStore((s) => s.graphics3d);
+  const cycleGraphics3d = useSettingsStore((s) => s.cycleGraphics3d);
 
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('minh@demo.com');
@@ -84,7 +85,7 @@ export const AuthScreen: React.FC = () => {
       <AuthHeroBackdrop />
 
       {/* Thanh tuy chinh nhanh goc phai tren */}
-      <div className="fixed right-4 top-4 z-20 flex items-center gap-2 rounded-2xl glass-panel px-3 py-2">
+      <div className="fixed right-4 top-4 z-20 flex flex-wrap items-center gap-2 rounded-2xl glass-panel px-3 py-2">
         <div className="flex items-center gap-1.5 pr-2 border-r border-border/60">
           {THEME_OPTIONS.map((t) => (
             <button
@@ -92,18 +93,28 @@ export const AuthScreen: React.FC = () => {
               type="button"
               onClick={() => setAccentTheme(t.id)}
               aria-label={`Chọn chủ đề ${t.label}`}
+              title={t.label}
               className={cn(
                 'h-4 w-4 rounded-full transition-transform cursor-pointer',
                 accentTheme === t.id
                   ? 'scale-125 ring-2 ring-white ring-offset-2 ring-offset-background'
-                  : 'opacity-70 hover:opacity-100 hover:scale-110',
+                  : 'opacity-75 hover:opacity-100 hover:scale-110',
               )}
               style={{
-                background: `linear-gradient(135deg, ${t.primaryHex}, ${t.secondaryHex})`,
+                background: `linear-gradient(135deg, ${t.primaryHex}, ${t.secondaryHex}, ${t.tertiaryHex})`,
               }}
             />
           ))}
         </div>
+
+        <button
+          type="button"
+          onClick={() => setIntroOpen(true)}
+          className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-xs font-medium text-muted-foreground hover:bg-accent/70 hover:text-foreground transition-colors cursor-pointer"
+        >
+          <PlayCircle className="h-3.5 w-3.5 text-primary" />
+          Intro 3D
+        </button>
 
         <button
           type="button"
@@ -132,9 +143,10 @@ export const AuthScreen: React.FC = () => {
         initial={{ opacity: 0, y: 18, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.35, ease: 'easeOut' }}
-        className="relative z-10 w-full max-w-md rounded-3xl glass-panel-strong p-7"
+        className="relative z-10 w-full max-w-md overflow-hidden rounded-3xl glass-panel-strong p-7"
       >
-        <div className="mb-6 flex items-center gap-3.5">
+        <div className="accent-gradient absolute left-0 top-0 h-1.5 w-full" />
+        <div className="mb-6 flex items-center gap-3.5 pt-1">
           <div className="accent-gradient accent-glow flex h-12 w-12 items-center justify-center rounded-2xl text-white">
             <Sparkles className="h-6 w-6" />
           </div>
@@ -154,8 +166,18 @@ export const AuthScreen: React.FC = () => {
           className="w-full"
         >
           <TabsList className="grid w-full grid-cols-2 mb-5">
-            <TabsTrigger value="login">Đăng nhập</TabsTrigger>
-            <TabsTrigger value="register">Tạo tài khoản</TabsTrigger>
+            <TabsTrigger
+              value="login"
+              className="data-[state=active]:accent-gradient data-[state=active]:text-white"
+            >
+              Đăng nhập
+            </TabsTrigger>
+            <TabsTrigger
+              value="register"
+              className="data-[state=active]:accent-gradient data-[state=active]:text-white"
+            >
+              Tạo tài khoản
+            </TabsTrigger>
           </TabsList>
 
           <form onSubmit={handleSubmit} className="space-y-4">
