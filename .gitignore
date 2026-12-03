@@ -1,0 +1,16 @@
+node_modules/
+dist/
+build/
+.env
+*.db
+*.db-journal
+apps/server/prisma/*.db
+apps/server/prisma/*.db-journal
+apps/server/uploads/*
+!apps/server/uploads/.gitkeep
+!apps/server/uploads/thumbs/
+apps/server/uploads/thumbs/*
+!apps/server/uploads/thumbs/.gitkeep
+.DS_Store
+Thumbs.db
+*.tsbuildinfo

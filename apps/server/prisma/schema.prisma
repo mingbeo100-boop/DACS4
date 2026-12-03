@@ -1,0 +1,235 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  phone        String?   @unique
+  passwordHash String
+  displayName  String
+  avatarUrl    String?
+  bio          String?   @default("Sẵn sàng kết nối trên PulseChat")
+  isOnline     Boolean   @default(false)
+  lastSeenAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  sentFriendRequests     Friendship[]              @relation("FriendshipRequester")
+  receivedFriendRequests Friendship[]              @relation("FriendshipRecipient")
+  participations         ConversationParticipant[]
+  sentMessages           Message[]                 @relation("MessageSender")
+  reactions              MessageReaction[]
+  pinnedMessages         PinnedMessage[]
+  deletedMessages        MessageDeletion[]
+  pollVotes              PollVote[]
+
+  @@index([displayName])
+  @@index([phone])
+}
+
+model Friendship {
+  id          String   @id @default(cuid())
+  requesterId String
+  recipientId String
+  status      String   @default("PENDING") // PENDING | ACCEPTED | REJECTED
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  requester User @relation("FriendshipRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  recipient User @relation("FriendshipRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterId, recipientId])
+  @@index([recipientId, status])
+  @@index([requesterId, status])
+}
+
+model Conversation {
+  id        String   @id @default(cuid())
+  type      String   // DIRECT | GROUP | VAULT
+  name      String?
+  avatarUrl String?
+  ownerId   String?
+  directKey String?  @unique
+
+  // Denormalize de tai danh sach hoi thoai tuc thi
+  lastMessageId      String?
+  lastMessagePreview String?
+  lastMessageType    String?   // TEXT | IMAGE | FILE | AUDIO | POLL | GAME | SYSTEM
+  lastSenderId       String?
+  lastSenderName     String?
+  lastMessageAt      DateTime  @default(now())
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  participants   ConversationParticipant[]
+  messages       Message[]
+  pinnedMessages PinnedMessage[]
+
+  @@index([lastMessageAt(sort: Desc)])
+  @@index([type])
+}
+
+model ConversationParticipant {
+  id                String    @id @default(cuid())
+  conversationId    String
+  userId            String
+  role              String    @default("MEMBER") // OWNER | ADMIN | MEMBER
+  nickname          String?
+  unreadCount       Int       @default(0)
+  lastDeliveredAt   DateTime?
+  lastReadMessageId String?
+  lastReadAt        DateTime?
+  isMuted           Boolean   @default(false)
+  joinedAt          DateTime  @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+  @@index([conversationId, lastReadAt])
+}
+
+model Message {
+  id             String    @id @default(cuid())
+  conversationId String
+  senderId       String
+  clientTempId   String?
+  type           String    @default("TEXT") // TEXT | IMAGE | FILE | AUDIO | POLL | GAME | SYSTEM
+  content        String    @default("")
+  metadataJson   String?
+  replyToId      String?
+  status         String    @default("SENT") // SENT | DELIVERED | SEEN
+  deliveredAt    DateTime?
+  seenAt         DateTime?
+  isEdited       Boolean   @default(false)
+  editedAt       DateTime?
+  isRecalled     Boolean   @default(false)
+  recalledAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  conversation Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User                @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  replyTo      Message?            @relation("MessageReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies      Message[]           @relation("MessageReply")
+  attachments  MessageAttachment[]
+  reactions    MessageReaction[]
+  pins         PinnedMessage[]
+  deletions    MessageDeletion[]
+  poll         Poll?
+
+  // Composite Index cho Cursor Pagination hieu nang cao
+  @@index([conversationId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([conversationId, clientTempId])
+  @@index([senderId])
+}
+
+model MessageAttachment {
+  id           String   @id @default(cuid())
+  messageId    String
+  kind         String   // IMAGE | FILE | AUDIO
+  fileName     String
+  mimeType     String
+  sizeBytes    Int
+  url          String
+  thumbnailUrl String?
+  width        Int?
+  height       Int?
+  isHd         Boolean  @default(false)
+  durationSec  Float?
+  waveformJson String?
+  createdAt    DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId, kind])
+}
+
+model Poll {
+  id            String       @id @default(cuid())
+  messageId     String       @unique
+  question      String
+  allowMultiple Boolean      @default(false)
+  isClosed      Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+
+  message Message      @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  options PollOption[]
+  votes   PollVote[]
+}
+
+model PollOption {
+  id         String     @id @default(cuid())
+  pollId     String
+  text       String
+  orderIndex Int
+  poll       Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  votes      PollVote[]
+
+  @@index([pollId, orderIndex])
+}
+
+model PollVote {
+  id        String   @id @default(cuid())
+  pollId    String
+  optionId  String
+  userId    String
+  createdAt DateTime @default(now())
+
+  poll   Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  option PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([pollId, optionId, userId])
+  @@index([pollId])
+}
+
+model MessageReaction {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId, emoji])
+  @@index([messageId])
+}
+
+model PinnedMessage {
+  id             String   @id @default(cuid())
+  conversationId String
+  messageId      String
+  pinnedById     String
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  message      Message      @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  pinnedBy     User         @relation(fields: [pinnedById], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, messageId])
+  @@index([conversationId, createdAt(sort: Desc)])
+}
+
+model MessageDeletion {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  createdAt DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+  @@index([userId, messageId])
+}

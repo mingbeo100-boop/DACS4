@@ -1,0 +1,146 @@
+import React, { Suspense, lazy, useState } from 'react';
+import { Sparkles } from 'lucide-react';
+import { ACCENT_THEMES } from '@pulsechat/shared';
+import { useSettingsStore } from '@/stores/useSettingsStore';
+import { WebGLErrorBoundary } from './WebGLErrorBoundary';
+
+const LazyAmbientAurora = lazy(() => import('./AmbientAuroraCanvas'));
+const LazyPulseCore = lazy(() => import('./PulseCoreCanvas'));
+const LazyEmptySculpture = lazy(() => import('./EmptySculptureCanvas'));
+const LazyOryzoScroll = lazy(() => import('./OryzoScrollCanvas'));
+
+function CssAuroraFallback({ accent }: { accent: keyof typeof ACCENT_THEMES }) {
+  const theme = ACCENT_THEMES[accent] ?? ACCENT_THEMES.indigo;
+  return (
+    <div
+      aria-hidden
+      className="h-full w-full transition-colors duration-500"
+      style={{
+        background: `radial-gradient(circle at 20% 25%, ${theme.primaryHex}24 0%, transparent 52%), radial-gradient(circle at 82% 72%, ${theme.secondaryHex}22 0%, transparent 55%)`,
+      }}
+    />
+  );
+}
+
+export const AmbientBackdrop: React.FC = () => {
+  const themeMode = useSettingsStore((s) => s.themeMode);
+  const accentTheme = useSettingsStore((s) => s.accentTheme);
+  const graphics3d = useSettingsStore((s) => s.graphics3d);
+  const ambientPulseTick = useSettingsStore((s) => s.ambientPulseTick);
+  const webglSupported = useSettingsStore((s) => s.webglSupported);
+  const [contextLost, setContextLost] = useState(false);
+
+  const fallback = <CssAuroraFallback accent={accentTheme} />;
+
+  if (graphics3d === 'off' || !webglSupported || contextLost) {
+    return <div className="fixed inset-0 -z-10">{fallback}</div>;
+  }
+
+  return (
+    <div className="fixed inset-0 -z-10">
+      <WebGLErrorBoundary fallback={fallback}>
+        <Suspense fallback={fallback}>
+          <LazyAmbientAurora
+            accentTheme={accentTheme}
+            isDark={themeMode === 'dark'}
+            pulseTick={ambientPulseTick}
+            quality={graphics3d}
+            onFallback={() => setContextLost(true)}
+          />
+        </Suspense>
+      </WebGLErrorBoundary>
+    </div>
+  );
+};
+
+export const AuthHeroBackdrop: React.FC = () => {
+  const themeMode = useSettingsStore((s) => s.themeMode);
+  const accentTheme = useSettingsStore((s) => s.accentTheme);
+  const graphics3d = useSettingsStore((s) => s.graphics3d);
+  const webglSupported = useSettingsStore((s) => s.webglSupported);
+  const [contextLost, setContextLost] = useState(false);
+
+  const fallback = <CssAuroraFallback accent={accentTheme} />;
+
+  if (graphics3d === 'off' || !webglSupported || contextLost) {
+    return <div className="fixed inset-0 -z-10">{fallback}</div>;
+  }
+
+  return (
+    <div className="fixed inset-0 -z-10">
+      <WebGLErrorBoundary fallback={fallback}>
+        <Suspense fallback={fallback}>
+          <LazyPulseCore
+            accentTheme={accentTheme}
+            isDark={themeMode === 'dark'}
+            quality={graphics3d}
+            onFallback={() => setContextLost(true)}
+          />
+        </Suspense>
+      </WebGLErrorBoundary>
+    </div>
+  );
+};
+
+export const EmptySculptureStage: React.FC = () => {
+  const themeMode = useSettingsStore((s) => s.themeMode);
+  const accentTheme = useSettingsStore((s) => s.accentTheme);
+  const graphics3d = useSettingsStore((s) => s.graphics3d);
+  const webglSupported = useSettingsStore((s) => s.webglSupported);
+  const [contextLost, setContextLost] = useState(false);
+
+  const fallback = (
+    <div className="flex h-full w-full items-center justify-center">
+      <div className="accent-gradient flex h-28 w-28 items-center justify-center rounded-3xl opacity-85 shadow-2xl">
+        <Sparkles className="h-12 w-12 text-white" />
+      </div>
+    </div>
+  );
+
+  if (graphics3d === 'off' || !webglSupported || contextLost) {
+    return fallback;
+  }
+
+  return (
+    <WebGLErrorBoundary fallback={fallback}>
+      <Suspense fallback={fallback}>
+        <LazyEmptySculpture
+          accentTheme={accentTheme}
+          isDark={themeMode === 'dark'}
+          quality={graphics3d}
+          onFallback={() => setContextLost(true)}
+        />
+      </Suspense>
+    </WebGLErrorBoundary>
+  );
+};
+
+export const OryzoScrollStage: React.FC<{
+  progressRef: React.MutableRefObject<number>;
+}> = ({ progressRef }) => {
+  const themeMode = useSettingsStore((s) => s.themeMode);
+  const accentTheme = useSettingsStore((s) => s.accentTheme);
+  const graphics3d = useSettingsStore((s) => s.graphics3d);
+  const webglSupported = useSettingsStore((s) => s.webglSupported);
+  const [contextLost, setContextLost] = useState(false);
+
+  const fallback = <CssAuroraFallback accent={accentTheme} />;
+
+  if (graphics3d === 'off' || !webglSupported || contextLost) {
+    return <div className="h-full w-full">{fallback}</div>;
+  }
+
+  return (
+    <WebGLErrorBoundary fallback={fallback}>
+      <Suspense fallback={fallback}>
+        <LazyOryzoScroll
+          accentTheme={accentTheme}
+          isDark={themeMode === 'dark'}
+          quality={graphics3d}
+          progressRef={progressRef}
+          onFallback={() => setContextLost(true)}
+        />
+      </Suspense>
+    </WebGLErrorBoundary>
+  );
+};

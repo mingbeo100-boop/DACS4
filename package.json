@@ -1,0 +1,29 @@
+{
+  "name": "pulsechat-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/shared",
+    "apps/server",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n SERVER,WEB -c cyan,magenta \"npm run dev:server\" \"npm run dev:web\"",
+    "dev:server": "npm run dev --workspace=@pulsechat/server",
+    "dev:web": "npm run dev --workspace=@pulsechat/web",
+    "build": "npm run build --workspace=@pulsechat/server && npm run build --workspace=@pulsechat/web",
+    "build:web": "npm run build --workspace=@pulsechat/web",
+    "db:generate": "npm run db:generate --workspace=@pulsechat/server",
+    "db:migrate": "npm run db:migrate --workspace=@pulsechat/server",
+    "db:push": "npm run db:push --workspace=@pulsechat/server",
+    "db:seed": "npm run db:seed --workspace=@pulsechat/server",
+    "test:server": "npm run test --workspace=@pulsechat/server",
+    "test:e2e": "npm run test:e2e --workspace=@pulsechat/server",
+    "typecheck:shared": "npm run typecheck --workspace=@pulsechat/shared",
+    "typecheck:server": "npm run typecheck --workspace=@pulsechat/server",
+    "typecheck:web": "npm run typecheck --workspace=@pulsechat/web"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
