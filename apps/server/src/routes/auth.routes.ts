@@ -54,6 +54,7 @@ router.post(
         phone,
         passwordHash,
         displayName: input.displayName,
+        bio: 'Sẵn sàng kết nối trên Peek',
       },
       select: userPublicSelect,
     });

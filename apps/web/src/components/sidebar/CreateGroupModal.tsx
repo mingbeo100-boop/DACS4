@@ -93,7 +93,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Ví dụ: Nhóm Backend PulseChat"
+              placeholder="Ví dụ: Nhóm Backend Peek"
               required
             />
           </div>

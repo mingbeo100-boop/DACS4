@@ -113,7 +113,7 @@ export const SettingsModal: React.FC = () => {
     <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Cài đặt PulseChat</DialogTitle>
+          <DialogTitle>Cài đặt Peek</DialogTitle>
           <DialogDescription>
             Tùy chỉnh hồ sơ cá nhân, giao diện UI Max, đồ họa Three.js và Performance HUD.
           </DialogDescription>
@@ -273,7 +273,7 @@ export const SettingsModal: React.FC = () => {
               className="w-full justify-center gap-2"
             >
               <PlayCircle className="h-4 w-4 text-primary" />
-              Xem lại màn hình Giới thiệu ứng dụng (24s)
+              Xem lại màn hình Giới thiệu Peek 3D (36s)
             </Button>
           </TabsContent>
 

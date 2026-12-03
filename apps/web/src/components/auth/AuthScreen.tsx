@@ -152,7 +152,7 @@ export const AuthScreen: React.FC = () => {
           </div>
           <div>
             <h1 className="font-display text-2xl font-bold tracking-tight">
-              PulseChat
+              Peek
             </h1>
             <p className="text-xs text-muted-foreground">
               Không gian kết nối thời gian thực · Đồ án DACS4
@@ -248,7 +248,7 @@ export const AuthScreen: React.FC = () => {
               {loading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : mode === 'login' ? (
-                'Vào không gian PulseChat'
+                'Vào không gian Peek'
               ) : (
                 'Đăng ký & Khởi tạo Vault'
               )}

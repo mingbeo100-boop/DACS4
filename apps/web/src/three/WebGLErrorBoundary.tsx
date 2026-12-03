@@ -17,7 +17,7 @@ export class WebGLErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: unknown) {
-    console.warn('[PulseChat WebGL Fallback]', error);
+    console.warn('[Peek WebGL Fallback]', error);
   }
 
   render() {

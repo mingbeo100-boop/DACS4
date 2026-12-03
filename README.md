@@ -1,4 +1,4 @@
-# PulseChat — Ứng dụng Chat Thời Gian Thực ("UI Max" + Three.js WebGL)
+# Peek — Ứng dụng Chat Thời Gian Thực ("UI Max" + Three.js WebGL)
 
 > **Đồ án môn học DACS4** · Kiến trúc tối ưu hiệu năng chuẩn Zalo kết hợp giao diện Modular Floating Glassmorphism hiện đại và 3 lớp đồ họa 3D/WebGL bất đồng bộ.
 
@@ -18,10 +18,10 @@
 - **React 18 + Vite + TypeScript + Tailwind CSS + shadcn/ui (Radix UI) + Framer Motion + Sonner**
 - **Quản lý State & Cuộn 60fps:** `Zustand` + `TanStack Query` + `TanStack Virtual` (hỗ trợ hàng trăm/nghìn tin nhắn với `measureElement` mượt mà).
 - **4 Scene Three.js tải bất đồng bộ (`React.lazy` + `<Suspense>`):**
-  1. **Oryzo Scroll Intro (`IntroShowcase`):** Sân khấu WebGL cuộn dọc trục Z kèm quán tính (`OryzoScrollCanvas`) qua 5 phân cảnh & chế độ tự trình diễn `24s`.
-  2. **Pulse Core (`AuthScreen`):** Khối cầu mạng lưới các hạt phát sáng dùng `InstancedMesh` + `LineSegments` xoay và nghiêng parallax theo con trỏ chuột.
-  3. **Ambient Aurora (`GLSL Shader`):** Nền cực quang siêu nhẹ đồng bộ theo **4 Accent Theme** (*Electric Indigo*, *Emerald Mint*, *Sunset Coral*, *Cyber Cyan*) và tạo nhịp sáng nhẹ khi có tin nhắn mới đến.
-  4. **Empty Sculpture (`EmptyChatStage`):** Khối thủy tinh biến dạng có `OrbitControls` kéo xoay trực tiếp kèm phím tắt `Ctrl + K`.
+  1. **Oryzo Scroll Intro (`IntroShowcase`):** Sân khấu WebGL đa sắc chuyển hướng 6 góc camera (`OryzoScrollCanvas`) với bong bóng chat 3D, 4 khung ảnh tính năng chat & chế độ tự trình diễn `36s`.
+  2. **Chat Auth Stage (`AuthScreen`):** Bong bóng chat 3D phát sáng, 4 khung tranh tính năng chat cùng hạt pha lê đa màu xoay parallax theo con trỏ chuột.
+  3. **Ambient Aurora (`GLSL Shader`):** Nền cực quang 3 sắc đồng bộ Intro theo **4 Accent Theme** (*Intro Prism*, *Emerald Solar*, *Sunset Neon*, *Cyber Aurora*) và tạo nhịp sáng nhẹ khi có tin nhắn mới đến.
+  4. **Empty Chat Bubble (`EmptyChatStage`):** Biểu tượng Chat Bubble 3D có `OrbitControls` kéo xoay trực tiếp kèm phím tắt `Ctrl + K`.
 - **Ngân sách GPU & Fallback an toàn:** Khóa `dpr={[1, 1.5]}`, tự pause `frameloop="never"` khi chuyển tab (`document.hidden`) hoặc bật `prefers-reduced-motion`, giải phóng geometry/material/texture khi unmount, có công tắc **3D Mode (`Cao / Nhẹ / Tắt`)** ngay trên Dock & Cài đặt (lưu `LocalStorage`) và tự chuyển sang nền Gradient CSS nếu trình duyệt không hỗ trợ WebGL.
 
 ### Tính năng nâng cao & Giải trí Realtime
@@ -66,10 +66,10 @@ Mật khẩu chung cho toàn bộ tài khoản mẫu: **`123456`** (có nút **�
 
 | Email | Tên hiển thị | Vai trò / Kịch bản sẵn có |
 | :--- | :--- | :--- |
-| `minh@demo.com` | **Trần Quang Minh** | Nhóm trưởng nhóm *Đồ án PulseChat - DACS4*, có **135 tin nhắn lịch sử** với Linh & **2 tin chưa đọc** từ Khoa |
+| `minh@demo.com` | **Trần Quang Minh** | Nhóm trưởng nhóm *Đồ án Peek - DACS4*, có **135 tin nhắn lịch sử** với Linh & **2 tin chưa đọc** từ Khoa |
 | `linh@demo.com` | **Nguyễn Khánh Linh** | Bạn bè với Minh & Khoa — dùng để mở tab/trình duyệt thứ 2 test chat 1-1 realtime & Lightbox |
-| `khoa@demo.com` | **Lê Đăng Khoa** | Thành viên nhóm *Đồ án PulseChat - DACS4* |
-| `trang@demo.com` | **Phạm Thu Trang** | Thành viên nhóm *Đồ án PulseChat - DACS4* |
+| `khoa@demo.com` | **Lê Đăng Khoa** | Thành viên nhóm *Đồ án Peek - DACS4* |
+| `trang@demo.com` | **Phạm Thu Trang** | Thành viên nhóm *Đồ án Peek - DACS4* |
 | `nam@demo.com` | **Võ Hoàng Nam** | Đang có sẵn **1 lời mời kết bạn** gửi tới Minh (kiểm thử tab Danh bạ) |
 
 ---
@@ -80,7 +80,7 @@ Mật khẩu chung cho toàn bộ tài khoản mẫu: **`123456`** (có nút **�
 - **Node.js `18+`** (đã kiểm thử ổn định trên Node `v26.14.0` + NPM `11.21.3`)
 
 ### Cách mở nhanh chỉ với 1 cú nhấp đúp (Windows)
-- Vào thư mục `DACS4` và nhấp đúp vào file **`start-pulsechat.bat`** — script tự động nhận đường dẫn Node.js, kiểm tra `.env` / SQLite / seed dữ liệu (nếu chưa có), khởi chạy cả Backend (`:4000`) & Frontend (`:5173`) và tự mở trình duyệt tại `http://localhost:5173`.
+- Vào thư mục `DACS4` và nhấp đúp vào file **`start-peek.bat`** — script tự động nhận đường dẫn Node.js, kiểm tra `.env` / SQLite / seed dữ liệu (nếu chưa có), khởi chạy cả Backend (`:4000`) & Frontend (`:5173`) và tự mở trình duyệt tại `http://localhost:5173`.
 
 ### Các bước chạy thủ công qua Terminal
 1. **Cài đặt dependencies cho toàn bộ workspace** (tại thư mục `DACS4`):

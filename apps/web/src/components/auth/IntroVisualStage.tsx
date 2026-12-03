@@ -107,7 +107,7 @@ export const IntroVisualStage: React.FC<IntroVisualStageProps> = ({
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-950/75 px-3 py-1 font-mono text-[10px] font-bold text-cyan-300 border border-cyan-400/40 backdrop-blur-md">
                   <Sparkles className="h-3 w-3" />
-                  PULSECHAT LIVE PREVIEW
+                  PEEK LIVE PREVIEW
                 </span>
                 <span className="rounded-full bg-emerald-500/25 px-2.5 py-1 font-mono text-[10px] font-bold text-emerald-200 border border-emerald-400/40">
                   ● ONLINE · 12ms

@@ -50,7 +50,7 @@ export function createApp() {
       success: true,
       data: {
         status: 'ok',
-        service: 'pulsechat-server',
+        service: 'peek-server',
         uptimeSec: Math.round(process.uptime()),
         timestamp: new Date().toISOString(),
       },

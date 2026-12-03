@@ -67,7 +67,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
     queryClient.clear();
     resetUi();
     logout();
-    toast.info('Đã đăng xuất khỏi PulseChat');
+    toast.info('Đã đăng xuất khỏi Peek');
   };
 
   const navItems: Array<{

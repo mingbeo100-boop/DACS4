@@ -13,12 +13,12 @@ async function bootstrap() {
 
   httpServer.listen(env.PORT, () => {
     console.log(
-      `[PulseChat Server] Dang chay tai http://localhost:${env.PORT} (${env.NODE_ENV})`,
+      `[Peek Server] Dang chay tai http://localhost:${env.PORT} (${env.NODE_ENV})`,
     );
   });
 
   const shutdown = async () => {
-    console.log('[PulseChat Server] Dang tat may chu...');
+    console.log('[Peek Server] Dang tat may chu...');
     io.close();
     httpServer.close();
     await prisma.$disconnect();
@@ -30,6 +30,6 @@ async function bootstrap() {
 }
 
 bootstrap().catch((err) => {
-  console.error('[PulseChat Server] Khoi dong that bai:', err);
+  console.error('[Peek Server] Khoi dong that bai:', err);
   process.exit(1);
 });

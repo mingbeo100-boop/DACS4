@@ -78,7 +78,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   return (
     <Dialog open={commandPaletteOpen} onOpenChange={setCommandPaletteOpen}>
       <DialogContent className="p-0 overflow-hidden max-w-xl">
-        <DialogTitle className="sr-only">Tìm kiếm nhanh PulseChat</DialogTitle>
+        <DialogTitle className="sr-only">Tìm kiếm nhanh Peek</DialogTitle>
         <Command>
           <CommandInput placeholder="Tìm cuộc trò chuyện, bạn bè, lệnh nhanh..." />
           <CommandList>

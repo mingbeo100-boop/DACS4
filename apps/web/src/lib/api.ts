@@ -56,7 +56,7 @@ async function request<T>(
     throw new ApiRequestError(
       res.status,
       json?.error?.code || 'REQUEST_ERROR',
-      json?.error?.message || 'Không thể kết nối tới máy chủ PulseChat',
+      json?.error?.message || 'Không thể kết nối tới máy chủ Peek',
     );
   }
 

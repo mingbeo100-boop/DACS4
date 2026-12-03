@@ -11,7 +11,7 @@ import {
 const prisma = new PrismaClient();
 
 const DEMO_CONVERSATION_LINES = [
-  'Chào Linh, cậu đã clone repo PulseChat về máy chưa?',
+  'Chào Linh, cậu đã clone repo Peek về máy chưa?',
   'Tớ vừa pull code mới nhất rồi Minh ơi, chạy mượt luôn!',
   'Tốt quá, hôm nay mình rà soát lại phần Virtual Scroll với Cursor Pagination nhé.',
   'Okie cậu, Zalo họ xử lý danh sách tin nhắn dài bằng cách chỉ tải 30 tin gần nhất theo cursor.',
@@ -32,7 +32,7 @@ const DEMO_CONVERSATION_LINES = [
   'Chuẩn bài! Cậu test thử chuyển qua lại 4 Accent Theme chưa? Electric Indigo nhìn rất hợp phong cách Linear/Arc.',
   'Tớ thích cả Cyber Cyan với Emerald Mint nữa, nhất là lúc Ambient Shader đổi màu khớp theo Accent Theme và nhấp nhẹ nhịp sáng khi có tin mới đến.',
   'Nghe xịn thật sự. Tối nay họp nhóm với Khoa và Trang để test multi-client Socket.IO nhé!',
-  'Nhất trí, 20h mình vào phòng nhóm Đồ án PulseChat chốt checklist bảo vệ.',
+  'Nhất trí, 20h mình vào phòng nhóm Đồ án Peek chốt checklist bảo vệ.',
 ];
 
 async function main() {
@@ -177,11 +177,11 @@ async function main() {
     });
   }
 
-  console.log('[Seed] Dang tao nhom Do an PulseChat - DACS4...');
+  console.log('[Seed] Dang tao nhom Do an Peek - DACS4...');
   const groupConv = await prisma.conversation.create({
     data: {
       type: CONVERSATION_TYPES.GROUP,
-      name: 'Đồ án PulseChat - DACS4',
+      name: 'Đồ án Peek - DACS4',
       ownerId: minh.id,
       participants: {
         create: [
@@ -199,7 +199,7 @@ async function main() {
     {
       sender: minh,
       type: MESSAGE_TYPES.SYSTEM,
-      content: `${minh.displayName} đã tạo nhóm "Đồ án PulseChat - DACS4"`,
+      content: `${minh.displayName} đã tạo nhóm "Đồ án Peek - DACS4"`,
     },
     {
       sender: minh,

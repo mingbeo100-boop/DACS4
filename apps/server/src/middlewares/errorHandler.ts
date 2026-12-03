@@ -49,7 +49,7 @@ export function errorHandler(
     return;
   }
 
-  console.error('[PulseChat Error]', err);
+  console.error('[Peek Error]', err);
   res.status(500).json({
     success: false,
     error: {

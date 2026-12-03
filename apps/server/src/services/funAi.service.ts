@@ -416,7 +416,7 @@ export async function suggestQuickReplies(
 
   const lastIncoming = recent.find((m) => m.senderId !== userId) ?? recent[0];
   if (!lastIncoming) {
-    return ['Chào bạn, hôm nay tiến độ thế nào rồi?', 'Rất vui được kết nối trên PulseChat! ✨', 'Khi nào rảnh trao đổi chút nhé 👍'];
+    return ['Chào bạn, hôm nay tiến độ thế nào rồi?', 'Rất vui được kết nối trên Peek! ✨', 'Khi nào rảnh trao đổi chút nhé 👍'];
   }
 
   const txt = lastIncoming.content.toLowerCase();

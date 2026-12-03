@@ -27,7 +27,7 @@ export const EmptyChatStage: React.FC = () => {
         </h2>
         <p className="text-sm text-muted-foreground leading-relaxed">
           Chọn một cuộc trò chuyện bên trái hoặc mở bảng tìm kiếm nhanh để nhắn tin,
-          tạo nhóm và trải nghiệm tốc độ cuộn 60fps của PulseChat.
+          tạo nhóm và trải nghiệm tốc độ cuộn 60fps của Peek.
         </p>
 
         <div className="pt-2">

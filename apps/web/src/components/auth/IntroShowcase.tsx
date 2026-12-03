@@ -59,7 +59,7 @@ const CHAPTERS: ChapterSpec[] = [
     visualKind: 'hero',
     accentGradient: 'linear-gradient(135deg, #6366f1, #06b6d4, #ec4899)',
     badgeClass: 'bg-indigo-500/20 text-cyan-200 border-cyan-400/40',
-    tag: 'PULSECHAT · THẾ HỆ MỚI',
+    tag: 'PEEK · THẾ HỆ MỚI',
     title: 'Nhắn tin Thời gian thực rực rỡ sắc màu & Đồ họa 3D',
     subtitle:
       'Cuộn chuột từ từ hoặc để Tự trình diễn 36s để ngắm từng góc máy quay chuyển hướng qua 6 không gian màu sắc và giao diện chat trực quan.',
@@ -169,7 +169,7 @@ const CHAPTERS: ChapterSpec[] = [
     visualKind: 'collage',
     accentGradient: 'linear-gradient(135deg, #6366f1, #10b981, #f59e0b, #ec4899)',
     badgeClass: 'bg-violet-500/25 text-white border-white/30',
-    tag: 'PULSECHAT DACS4 · SẴN SÀNG',
+    tag: 'PEEK DACS4 · SẴN SÀNG',
     title: '5 Tài khoản Demo, 135+ Tin nhắn & Kho Vault đang chờ bạn',
     subtitle:
       'Chọn sẵn Minh, Linh, Khoa, Trang hoặc Nam (mật khẩu 123456), tùy biến 4 bảng màu rực rỡ và phím tắt Ctrl+K — bước vào trải nghiệm ngay!',
@@ -357,7 +357,7 @@ export const IntroShowcase: React.FC<IntroShowcaseProps> = ({ onComplete }) => {
               </div>
               <div>
                 <div className="font-display text-sm font-bold tracking-tight text-white">
-                  PULSECHAT // SHOWCASE
+                  PEEK // SHOWCASE
                 </div>
                 <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-wider text-cyan-300">
                   <Compass className="h-3 w-3" />
@@ -417,7 +417,7 @@ export const IntroShowcase: React.FC<IntroShowcaseProps> = ({ onComplete }) => {
                 onClick={onComplete}
                 className="h-8 gap-1.5 rounded-xl px-3.5 bg-white text-slate-950 hover:bg-cyan-100 font-bold"
               >
-                Mở PulseChat
+                Mở Peek
                 <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             </div>
@@ -521,7 +521,7 @@ export const IntroShowcase: React.FC<IntroShowcaseProps> = ({ onComplete }) => {
                         className="gap-2 rounded-xl px-6 font-bold text-white shadow-lg"
                         style={{ background: chapter.accentGradient }}
                       >
-                        Vào ngay PulseChat
+                        Vào ngay Peek
                         <ArrowRight className="h-4 w-4" />
                       </Button>
                     )}
