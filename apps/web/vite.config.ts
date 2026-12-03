@@ -43,6 +43,9 @@ export default defineConfig({
             return 'react-vendor';
           }
           if (id.includes('node_modules/@tanstack/')) return 'tanstack-vendor';
+          if (id.includes('node_modules/gsap/') || id.includes('node_modules/lenis/')) {
+            return 'motion-vendor';
+          }
           return undefined;
         },
       },

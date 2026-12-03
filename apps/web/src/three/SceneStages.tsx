@@ -2,7 +2,6 @@ import React, { Suspense, lazy, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { ACCENT_THEMES } from '@pulsechat/shared';
 import { useSettingsStore } from '@/stores/useSettingsStore';
-import type { PeekTier } from './oryzo/OryzoEngine';
 import { WebGLErrorBoundary } from './WebGLErrorBoundary';
 
 const LazyAmbientAurora = lazy(() => import('./AmbientAuroraCanvas'));
@@ -117,26 +116,15 @@ export const EmptySculptureStage: React.FC = () => {
 };
 
 export const OryzoScrollStage: React.FC<{
-  scrollTargetRef: React.MutableRefObject<number>;
-  temperature: number;
-  tier: PeekTier;
-  flipped: boolean;
-  onProgressFrame?: (smoothProgress: number, velocity: number) => void;
-}> = ({ scrollTargetRef, temperature, tier, flipped, onProgressFrame }) => {
+  progressRef: React.MutableRefObject<number>;
+}> = ({ progressRef }) => {
+  const themeMode = useSettingsStore((s) => s.themeMode);
+  const accentTheme = useSettingsStore((s) => s.accentTheme);
   const graphics3d = useSettingsStore((s) => s.graphics3d);
   const webglSupported = useSettingsStore((s) => s.webglSupported);
   const [contextLost, setContextLost] = useState(false);
 
-  const fallback = (
-    <div
-      aria-hidden
-      className="h-full w-full"
-      style={{
-        background:
-          'radial-gradient(circle at 25% 30%, rgba(220, 80, 0, 0.24) 0%, #100904 65%)',
-      }}
-    />
-  );
+  const fallback = <CssAuroraFallback accent={accentTheme} />;
 
   if (graphics3d === 'off' || !webglSupported || contextLost) {
     return <div className="h-full w-full">{fallback}</div>;
@@ -146,12 +134,10 @@ export const OryzoScrollStage: React.FC<{
     <WebGLErrorBoundary fallback={fallback}>
       <Suspense fallback={fallback}>
         <LazyOryzoScroll
+          accentTheme={accentTheme}
+          isDark={themeMode === 'dark'}
           quality={graphics3d}
-          scrollTargetRef={scrollTargetRef}
-          temperature={temperature}
-          tier={tier}
-          flipped={flipped}
-          onProgressFrame={onProgressFrame}
+          progressRef={progressRef}
           onFallback={() => setContextLost(true)}
         />
       </Suspense>

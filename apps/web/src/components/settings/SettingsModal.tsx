@@ -273,7 +273,7 @@ export const SettingsModal: React.FC = () => {
               className="w-full justify-center gap-2"
             >
               <PlayCircle className="h-4 w-4 text-primary" />
-              Xem lại Intro PEEK-1 (oryzo.ai Engine · 36s)
+              Xem lại màn hình Giới thiệu Peek 3D (48s)
             </Button>
           </TabsContent>
 
