@@ -372,7 +372,7 @@ export const SettingsModal: React.FC = () => {
             {/* Tuy chon chi hien Splash 1 lan moi phien */}
             <div className="flex items-center justify-between rounded-2xl border border-border/60 bg-background/40 p-3.5">
               <div className="flex items-center gap-3">
-                <Sparkles className="h-5 w-5 text-rose-500" />
+                <Sparkles className="h-5 w-5 text-primary" />
                 <div>
                   <div className="text-sm font-semibold">Splash chỉ hiện 1 lần / phiên</div>
                   <div className="text-xs text-muted-foreground">
@@ -396,7 +396,7 @@ export const SettingsModal: React.FC = () => {
                 }}
                 className="w-full justify-center gap-2"
               >
-                <Sparkles className="h-4 w-4 text-rose-500" />
+                <Sparkles className="h-4 w-4 text-primary" />
                 Xem lại Splash Screen
               </Button>
 

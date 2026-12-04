@@ -280,7 +280,7 @@ function configurePermissions() {
 
 const SPLASH_DATA_URL =
   'data:text/html;charset=utf-8,' +
-  encodeURIComponent(`<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#0B0C10;display:flex;align-items:center;justify-content:center;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif;user-select:none}.grid{position:fixed;inset:0;opacity:.06;background-image:linear-gradient(to right,rgba(248,250,252,.16) 1px,transparent 1px),linear-gradient(to bottom,rgba(248,250,252,.16) 1px,transparent 1px);background-size:64px 64px}.glow{position:fixed;width:620px;height:360px;border-radius:999px;filter:blur(120px);background:radial-gradient(ellipse at center,rgba(225,29,72,.2),rgba(209,54,57,.1) 46%,transparent 78%)}.box{position:relative;width:196px;padding:18px 0;border:1px solid rgba(225,29,72,.42);background:rgba(17,19,27,.65);display:flex;align-items:center;justify-content:center;gap:12px}.txt{color:#F8FAFC;font-size:20px;font-weight:700;letter-spacing:.22em}</style></head><body><div class="grid"></div><div class="glow"></div><div class="box"><svg viewBox="0 0 64 64" width="44" height="44" fill="none"><path d="M32 6 L58 24 L48 56 L16 56 L6 24 Z" stroke="#E11D48" stroke-width="2.5"/><path d="M20 32 L32 21 L44 32 L32 43 Z" stroke="#F8FAFC" stroke-width="2.6" fill="#F8FAFC" fill-opacity=".95"/><circle cx="32" cy="32" r="3.6" fill="#E11D48"/></svg><span class="txt">PEEK</span></div></body></html>`);
+  encodeURIComponent(`<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#020617;overflow:hidden}.bg{position:fixed;inset:0;background:radial-gradient(circle at 18% 22%,rgba(99,102,241,.26) 0%,transparent 54%),radial-gradient(circle at 52% 48%,rgba(6,182,212,.22) 0%,transparent 56%),radial-gradient(circle at 84% 78%,rgba(236,72,153,.24) 0%,transparent 56%),linear-gradient(135deg,#06142e 0%,#141032 48%,#210b2c 100%)}</style></head><body><div class="bg"></div></body></html>`);
 
 async function createMainWindow() {
   Menu.setApplicationMenu(null);
@@ -305,7 +305,7 @@ async function createMainWindow() {
     height: 860,
     minWidth: 960,
     minHeight: 640,
-    backgroundColor: '#0B0C10',
+    backgroundColor: '#020617',
     icon: resolvedIcon,
     autoHideMenuBar: true,
     show: !isSmoke,

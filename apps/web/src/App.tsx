@@ -41,7 +41,6 @@ export const App: React.FC = () => {
     return !(oncePerSession && readSplashSeenInSession());
   });
   const [splashKey, setSplashKey] = useState(0);
-  const [forceFullReplay, setForceFullReplay] = useState(false);
   const [revealStage, setRevealStage] = useState(() => !openingSplash);
 
   const handleCompleteIntro = useCallback(() => setIntroOpen(false), [setIntroOpen]);
@@ -49,13 +48,11 @@ export const App: React.FC = () => {
   const handleFinishOpening = useCallback(() => {
     setRevealStage(true);
     setOpeningSplash(false);
-    setForceFullReplay(false);
   }, []);
 
   // Cho phep xem lai SplashScreen bat ky luc nao tu Settings
   useEffect(() => {
     if (splashReplayTick === 0) return;
-    setForceFullReplay(true);
     setRevealStage(false);
     setSplashKey((k) => k + 1);
     setOpeningSplash(true);
@@ -97,11 +94,11 @@ export const App: React.FC = () => {
       <TooltipProvider delayDuration={220}>
         {shouldRenderMainStage ? (
           introOpen && !token ? (
-            <Suspense fallback={<div className="h-screen w-screen bg-[#0B0C10]" />}>
+            <Suspense fallback={<div className="h-screen w-screen bg-[#020617]" />}>
               <IntroShowcase onComplete={handleCompleteIntro} />
             </Suspense>
           ) : introOpen && token ? (
-            <Suspense fallback={<div className="h-screen w-screen bg-[#0B0C10]" />}>
+            <Suspense fallback={<div className="h-screen w-screen bg-[#020617]" />}>
               <IntroShowcase onComplete={handleCompleteIntro} />
             </Suspense>
           ) : token ? (
@@ -110,13 +107,12 @@ export const App: React.FC = () => {
             <AuthScreen />
           )
         ) : (
-          <div className="h-screen w-screen bg-[#0B0C10]" />
+          <div className="h-screen w-screen bg-[#020617]" />
         )}
 
         {openingSplash ? (
           <SplashScreen
             key={splashKey}
-            quickMode={!forceFullReplay && Boolean(token)}
             onPhaseDissolve={handlePhaseDissolve}
             onComplete={handleFinishOpening}
           />
