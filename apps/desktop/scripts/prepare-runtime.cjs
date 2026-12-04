@@ -72,14 +72,12 @@ function collectRuntimePackages(roots) {
 }
 
 function main() {
-  console.log('[Peek Package] 1/4 Kiem tra & build frontend dist...');
-  if (!fs.existsSync(path.join(WEB_DIST_DIR, 'index.html'))) {
-    execFileSync(
-      process.platform === 'win32' ? 'npm.cmd' : 'npm',
-      ['run', 'build:web'],
-      { cwd: REPO_ROOT, stdio: 'inherit', shell: process.platform === 'win32' },
-    );
-  }
+  console.log('[Peek Package] 1/4 Build frontend web-dist moi nhat...');
+  execFileSync(
+    process.platform === 'win32' ? 'npm.cmd' : 'npm',
+    ['run', 'build:web'],
+    { cwd: REPO_ROOT, stdio: 'inherit', shell: process.platform === 'win32' },
+  );
 
   console.log('[Peek Package] 2/4 Tao icon.ico & don runtime...');
   execFileSync(process.execPath, [path.join(__dirname, 'make-ico.cjs')], {

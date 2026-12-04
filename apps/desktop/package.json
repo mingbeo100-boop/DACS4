@@ -11,7 +11,9 @@
     "dev": "node src/wait-and-launch.cjs",
     "typecheck": "tsc --noEmit",
     "prepare:runtime": "node scripts/prepare-runtime.cjs",
-    "pack:exe": "node scripts/prepare-runtime.cjs && electron-builder --win portable --x64"
+    "pack:dir": "node scripts/prepare-runtime.cjs && electron-builder --win dir --x64",
+    "pack:exe": "npm run pack:dir && node scripts/install-desktop-exe.cjs",
+    "pack:portable": "node scripts/prepare-runtime.cjs && electron-builder --win portable --x64"
   },
   "build": {
     "appId": "com.peek.dacs4.desktop",

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
 import { queryClient } from '@/config/queryClient';
@@ -7,9 +7,15 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { useUiStore } from '@/stores/useUiStore';
 import { AuthScreen } from '@/components/auth/AuthScreen';
-import { IntroShowcase } from '@/components/auth/IntroShowcase';
+import { CinematicPeekIntro } from '@/components/auth/CinematicPeekIntro';
 import { AppShell } from '@/components/layout/AppShell';
 import { TooltipProvider } from '@/components/ui/tooltip';
+
+const IntroShowcase = lazy(() =>
+  import('@/components/auth/IntroShowcase').then((m) => ({
+    default: m.IntroShowcase,
+  })),
+);
 
 export const App: React.FC = () => {
   const token = useAuthStore((s) => s.token);
@@ -18,7 +24,10 @@ export const App: React.FC = () => {
   const accentTheme = useSettingsStore((s) => s.accentTheme);
   const introOpen = useUiStore((s) => s.introOpen);
   const setIntroOpen = useUiStore((s) => s.setIntroOpen);
+  const [openingSplash, setOpeningSplash] = useState(true);
+
   const handleCompleteIntro = useCallback(() => setIntroOpen(false), [setIntroOpen]);
+  const handleFinishOpening = useCallback(() => setOpeningSplash(false), []);
 
   // Dong bo class dark/light & data-accent tren <html>
   useEffect(() => {
@@ -46,12 +55,22 @@ export const App: React.FC = () => {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider delayDuration={220}>
         {introOpen ? (
-          <IntroShowcase onComplete={handleCompleteIntro} />
+          <Suspense fallback={<div className="h-screen w-screen bg-[#05070d]" />}>
+            <IntroShowcase onComplete={handleCompleteIntro} />
+          </Suspense>
         ) : token ? (
           <AppShell />
         ) : (
           <AuthScreen />
         )}
+
+        {openingSplash && !introOpen ? (
+          <CinematicPeekIntro
+            quickMode={Boolean(token)}
+            onFinished={handleFinishOpening}
+          />
+        ) : null}
+
         <Toaster
           position="top-right"
           richColors

@@ -3,6 +3,7 @@ const {
   BrowserWindow,
   Menu,
   desktopCapturer,
+  dialog,
   session,
   shell,
 } = require('electron');
@@ -239,6 +240,10 @@ function configurePermissions() {
   });
 }
 
+const SPLASH_DATA_URL =
+  'data:text/html;charset=utf-8,' +
+  encodeURIComponent(`<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#05070d;display:flex;align-items:center;justify-content:center;overflow:hidden;font-family:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;user-select:none}.g{position:fixed;width:540px;height:300px;border-radius:999px;filter:blur(110px);background:radial-gradient(circle,rgba(99,102,241,.42),rgba(6,182,212,.28) 50%,rgba(236,72,153,.2) 80%,transparent)}.t{position:relative;font-size:clamp(4.8rem,18vw,13.5rem);font-weight:800;letter-spacing:.14em;padding-left:.14em;background:linear-gradient(125deg,#fff 15%,#e0e7ff 46%,#67e8f9 72%,#f472b6 100%);-webkit-background-clip:text;color:transparent;opacity:.92}</style></head><body><div class="g"></div><div class="t">PEEK</div></body></html>`);
+
 async function createMainWindow() {
   Menu.setApplicationMenu(null);
   configurePermissions();
@@ -249,16 +254,23 @@ async function createMainWindow() {
       ? FALLBACK_PNG_ICON
       : undefined;
 
+  const isSmoke = process.env.PEEK_SMOKE_TEST === '1';
+
+  // Khoi chay backend song song ngay luc mo cua so de giam do tre
+  const targetUrlPromise = DEV_URL
+    ? Promise.resolve(DEV_URL)
+    : ensureBackendRunning();
+
   mainWindow = new BrowserWindow({
     title: 'Peek',
     width: 1360,
     height: 860,
     minWidth: 960,
     minHeight: 640,
-    backgroundColor: '#07090F',
+    backgroundColor: '#05070d',
     icon: resolvedIcon,
     autoHideMenuBar: true,
-    show: false,
+    show: !isSmoke,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -267,13 +279,7 @@ async function createMainWindow() {
     },
   });
 
-  mainWindow.once('ready-to-show', () => {
-    if (process.env.PEEK_SMOKE_TEST !== '1') {
-      mainWindow?.show();
-    }
-  });
-
-  if (process.env.PEEK_SMOKE_TEST === '1') {
+  if (isSmoke) {
     mainWindow.webContents.once('did-fail-load', (_ev, code, desc) => {
       console.error('[Peek Desktop Smoke] Failed to load:', code, desc);
       killOwnedServer();
@@ -295,6 +301,8 @@ async function createMainWindow() {
         app.exit(1);
       }
     });
+  } else {
+    void mainWindow.loadURL(SPLASH_DATA_URL);
   }
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -316,13 +324,10 @@ async function createMainWindow() {
     mainWindow = null;
   });
 
-  if (DEV_URL) {
-    await mainWindow.loadURL(DEV_URL);
-    return;
+  const appUrl = await targetUrlPromise;
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    await mainWindow.loadURL(appUrl);
   }
-
-  const appUrl = await ensureBackendRunning();
-  await mainWindow.loadURL(appUrl);
 }
 
 const gotLock = app.requestSingleInstanceLock();
@@ -341,6 +346,12 @@ if (!gotLock) {
   app.whenReady().then(() => {
     void createMainWindow().catch((err) => {
       console.error('[Peek Desktop] Lỗi khởi động cửa sổ App:', err);
+      if (process.env.PEEK_SMOKE_TEST !== '1') {
+        dialog.showErrorBox(
+          'Không thể mở Peek',
+          err instanceof Error ? err.message : String(err),
+        );
+      }
       killOwnedServer();
       app.exit(1);
     });
