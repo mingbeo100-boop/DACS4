@@ -53,7 +53,9 @@ export const AmbientBackdrop: React.FC = () => {
   );
 };
 
-export const AuthHeroBackdrop: React.FC = () => {
+export const AuthHeroBackdrop: React.FC<{ pulseTick?: number }> = ({
+  pulseTick = 0,
+}) => {
   const themeMode = useSettingsStore((s) => s.themeMode);
   const accentTheme = useSettingsStore((s) => s.accentTheme);
   const graphics3d = useSettingsStore((s) => s.graphics3d);
@@ -74,6 +76,7 @@ export const AuthHeroBackdrop: React.FC = () => {
             accentTheme={accentTheme}
             isDark={themeMode === 'dark'}
             quality={graphics3d}
+            pulseTick={pulseTick}
             onFallback={() => setContextLost(true)}
           />
         </Suspense>

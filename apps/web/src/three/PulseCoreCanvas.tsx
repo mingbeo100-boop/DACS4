@@ -24,6 +24,7 @@ interface PulseCoreSceneProps {
   quality: Exclude<GraphicsMode, 'off'>;
   pointerRef: React.MutableRefObject<{ x: number; y: number }>;
   paused: boolean;
+  pulseTick: number;
 }
 
 const _dummy = new THREE.Object3D();
@@ -66,6 +67,7 @@ const PulseCoreNetwork: React.FC<PulseCoreSceneProps> = ({
   quality,
   pointerRef,
   paused,
+  pulseTick,
 }) => {
   const rootRef = useRef<THREE.Group>(null);
   const rigRef = useRef<THREE.Group>(null);
@@ -73,6 +75,7 @@ const PulseCoreNetwork: React.FC<PulseCoreSceneProps> = ({
   const instancedRef = useRef<THREE.InstancedMesh>(null);
   const dotRefs = useRef<Array<THREE.Mesh | null>>([]);
   const [cardTextures, setCardTextures] = useState<THREE.Texture[]>([]);
+  const spinBurstRef = useRef(0);
 
   const nodeCount = quality === 'high' ? 76 : 40;
   const points = useMemo(() => buildOrbitalPoints(nodeCount, 2.75), [nodeCount]);
@@ -140,14 +143,33 @@ const PulseCoreNetwork: React.FC<PulseCoreSceneProps> = ({
     };
   }, [bubbleLeftGeom, bubbleRightGeom]);
 
+  useEffect(() => {
+    if (pulseTick === 0) return;
+    bgUniforms.uPulse.value = 1.15;
+    spinBurstRef.current = pulseTick % 2 === 0 ? -0.45 : 0.45;
+  }, [pulseTick, bgUniforms]);
+
   useFrame((state, delta) => {
     if (paused || !rigRef.current) return;
     const dt = Math.min(delta, 0.08);
     bgUniforms.uTime.value += dt;
+    bgUniforms.uPulse.value = THREE.MathUtils.lerp(
+      bgUniforms.uPulse.value,
+      0.32,
+      1 - Math.exp(-dt * 2.6),
+    );
+    spinBurstRef.current = THREE.MathUtils.lerp(
+      spinBurstRef.current,
+      0,
+      1 - Math.exp(-dt * 3.2),
+    );
 
     const factor = 1 - Math.exp(-dt * 4);
     const targetRotX = pointerRef.current.y * 0.25;
-    const targetRotY = Math.sin(state.clock.elapsedTime * 0.32) * 0.35 + pointerRef.current.x * 0.42;
+    const targetRotY =
+      Math.sin(state.clock.elapsedTime * 0.32) * 0.35 +
+      pointerRef.current.x * 0.42 +
+      spinBurstRef.current;
     rigRef.current.rotation.x += (targetRotX - rigRef.current.rotation.x) * factor;
     rigRef.current.rotation.y += (targetRotY - rigRef.current.rotation.y) * factor;
 
@@ -283,6 +305,7 @@ interface PulseCoreCanvasProps {
   accentTheme: AccentThemeId;
   isDark: boolean;
   quality: Exclude<GraphicsMode, 'off'>;
+  pulseTick?: number;
   onFallback: () => void;
 }
 
@@ -290,6 +313,7 @@ const PulseCoreCanvas: React.FC<PulseCoreCanvasProps> = ({
   accentTheme,
   isDark,
   quality,
+  pulseTick = 0,
   onFallback,
 }) => {
   const hidden = useDocumentHidden();
@@ -336,6 +360,7 @@ const PulseCoreCanvas: React.FC<PulseCoreCanvasProps> = ({
         quality={quality}
         pointerRef={pointerRef}
         paused={paused}
+        pulseTick={pulseTick}
       />
     </Canvas>
   );

@@ -1,6 +1,15 @@
 import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { extendTailwindMerge } from 'tailwind-merge';
 import type { ConversationSummaryDTO } from '@pulsechat/shared';
+
+const twMerge = extendTailwindMerge<'peek-gradient' | 'peek-glow'>({
+  extend: {
+    classGroups: {
+      'peek-gradient': ['accent-gradient'],
+      'peek-glow': ['accent-glow'],
+    },
+  },
+});
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
