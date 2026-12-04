@@ -8,8 +8,8 @@ import {
   Layers,
   Pause,
   Play,
-  Sparkles,
 } from 'lucide-react';
+import { PeekLogoBadge, PeekMark } from '@/components/ui/PeekLogo';
 import { THEME_OPTIONS } from '@/config/themes';
 import { cn } from '@/lib/utils';
 import { useSettingsStore } from '@/stores/useSettingsStore';
@@ -321,12 +321,7 @@ export const IntroShowcase: React.FC<IntroShowcaseProps> = ({ onComplete }) => {
           {/* Top Editorial HUD */}
           <header className="relative z-20 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
             <div className="flex items-center gap-3 rounded-2xl border border-white/20 bg-slate-950/85 px-3.5 py-2 backdrop-blur-xl shadow-lg">
-              <div
-                className="flex h-8 w-8 items-center justify-center rounded-xl text-white shadow-md"
-                style={{ background: chapter.accentGradient }}
-              >
-                <Sparkles className="h-4 w-4" />
-              </div>
+              <PeekLogoBadge size={34} className="shadow-md" />
               <div>
                 <div className="font-display text-sm font-bold tracking-tight text-white">
                   PEEK // SHOWCASE
@@ -451,7 +446,7 @@ export const IntroShowcase: React.FC<IntroShowcaseProps> = ({ onComplete }) => {
 
                   <div className="grid grid-cols-3 gap-2 border-t border-b border-white/15 py-2.5 sm:py-3">
                     {chapter.specs.map((sp, idx) => {
-                      const Icon = chapter.icons[idx] ?? Sparkles;
+                      const Icon = chapter.icons[idx] ?? PeekMark;
                       return (
                         <div key={sp.label} className="space-y-0.5">
                           <div className="flex items-center gap-1 font-mono text-[10px] font-semibold tracking-wider text-cyan-300">

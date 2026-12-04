@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useState } from 'react';
-import { Sparkles } from 'lucide-react';
 import { ACCENT_THEMES } from '@pulsechat/shared';
 import { useSettingsStore } from '@/stores/useSettingsStore';
+import { PeekLogoBadge } from '@/components/ui/PeekLogo';
 import { WebGLErrorBoundary } from './WebGLErrorBoundary';
 
 const LazyAmbientAurora = lazy(() => import('./AmbientAuroraCanvas'));
@@ -94,9 +94,7 @@ export const EmptySculptureStage: React.FC = () => {
 
   const fallback = (
     <div className="flex h-full w-full items-center justify-center">
-      <div className="accent-gradient flex h-28 w-28 items-center justify-center rounded-3xl opacity-85 shadow-2xl">
-        <Sparkles className="h-12 w-12 text-white" />
-      </div>
+      <PeekLogoBadge size={112} className="opacity-95 shadow-2xl rounded-3xl" />
     </div>
   );
 

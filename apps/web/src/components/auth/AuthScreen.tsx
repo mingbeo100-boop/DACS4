@@ -9,7 +9,6 @@ import {
   Moon,
   Phone,
   PlayCircle,
-  Sparkles,
   Sun,
   User as UserIcon,
   Zap,
@@ -22,6 +21,7 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { useUiStore } from '@/stores/useUiStore';
 import { AuthHeroBackdrop } from '@/three/SceneStages';
+import { PeekLogoBadge } from '@/components/ui/PeekLogo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -263,12 +263,12 @@ export const AuthScreen: React.FC = () => {
               <motion.div
                 animate={{
                   rotate: isRegister ? 180 : 0,
-                  scale: isRegister ? [1, 1.12, 1] : [1, 1.12, 1],
+                  scale: isRegister ? [1, 1.1, 1] : [1, 1.1, 1],
                 }}
                 transition={{ duration: 0.78, ease: EASE_CINEMATIC }}
-                className="accent-gradient accent-glow flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white"
+                className="shrink-0 rounded-2xl accent-glow"
               >
-                <Sparkles className="h-6 w-6" />
+                <PeekLogoBadge size={48} />
               </motion.div>
               <div className="min-w-0">
                 <h1 className="font-display text-2xl font-bold tracking-tight">
@@ -511,8 +511,8 @@ export const AuthScreen: React.FC = () => {
             transition={{ duration: 0.34, ease: EASE_CINEMATIC }}
             className="relative z-10 flex flex-col items-center gap-3 text-center"
           >
-            <div className="accent-gradient accent-glow flex h-14 w-14 items-center justify-center rounded-2xl text-white">
-              <Sparkles className="h-7 w-7 animate-pulse" />
+            <div className="accent-glow rounded-2xl">
+              <PeekLogoBadge size={56} className="animate-pulse" />
             </div>
             <p className="font-display text-sm font-semibold tracking-wider text-foreground/90 uppercase">
               Đang kết nối vào Peek...

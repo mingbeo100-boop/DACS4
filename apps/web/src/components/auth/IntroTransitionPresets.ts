@@ -10,10 +10,10 @@ import {
   Mic,
   Search,
   ShieldCheck,
-  Sparkles,
   Video,
   Zap,
 } from 'lucide-react';
+import { PeekMark } from '@/components/ui/PeekLogo';
 import type { IntroVisualKind } from './IntroVisualStage';
 
 export type BarbaTransitionMode =
@@ -61,7 +61,7 @@ export const INTRO_CHAPTERS: IntroChapter[] = [
       { label: 'CHUYỂN CẢNH', value: '8 KIỂU GSAP' },
       { label: 'ĐỒ HỌA', value: 'THREE.JS CHAT' },
     ],
-    icons: [Sparkles, Layers, ShieldCheck],
+    icons: [PeekMark, Layers, ShieldCheck],
   },
   {
     code: '02 / 08',
@@ -141,7 +141,7 @@ export const INTRO_CHAPTERS: IntroChapter[] = [
       { label: 'MARQUEE', value: 'ĐỔI CHIỀU THEO CUỘN' },
       { label: 'KHO RIÊNG', value: 'VAULT + CTRL K' },
     ],
-    icons: [Columns, Sparkles, Layers],
+    icons: [Columns, PeekMark, Layers],
   },
   {
     code: '06 / 08',
@@ -181,7 +181,7 @@ export const INTRO_CHAPTERS: IntroChapter[] = [
       { label: 'PHÁO HOA', value: 'CANVAS 60FPS' },
       { label: 'CHỮ ĐẸP', value: 'NHẢY · CẦU VỒNG' },
     ],
-    icons: [Gamepad2, Sparkles, Zap],
+    icons: [Gamepad2, PeekMark, Zap],
   },
   {
     code: '08 / 08',
@@ -201,7 +201,7 @@ export const INTRO_CHAPTERS: IntroChapter[] = [
       { label: 'CHỦ ĐỀ', value: '4 BẢNG MÀU PRISM' },
       { label: 'GIÁM SÁT', value: 'HUD FPS & MS' },
     ],
-    icons: [Sparkles, CheckCheck, Box],
+    icons: [PeekMark, CheckCheck, Box],
   },
 ];
 

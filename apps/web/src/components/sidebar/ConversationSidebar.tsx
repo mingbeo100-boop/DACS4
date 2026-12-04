@@ -21,6 +21,7 @@ import {
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
 import { UserAvatar } from '@/components/ui/avatar';
+import { PeekLogoBadge, PeekMark } from '@/components/ui/PeekLogo';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { FilterTabs } from './FilterTabs';
 
@@ -74,6 +75,7 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
       {/* Header Sidebar */}
       <div className="flex items-center justify-between px-4 pt-3.5 pb-3">
         <div className="flex items-center gap-2">
+          <PeekLogoBadge size={26} className="rounded-lg shadow-sm" />
           <span className="font-display text-lg font-bold tracking-tight">
             Đoạn chat
           </span>
@@ -155,7 +157,7 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
           </div>
         ) : visibleConversations.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-center px-4">
-            <Sparkles className="h-8 w-8 text-muted-foreground/60 mb-2" />
+            <PeekMark className="h-9 w-9 text-muted-foreground/60 mb-2" />
             <p className="text-sm font-medium">Chưa có cuộc trò chuyện nào</p>
             <p className="text-xs text-muted-foreground mt-1">
               Thử đổi bộ lọc hoặc bấm Ctrl+K để bắt đầu kết nối.
