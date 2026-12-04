@@ -17,7 +17,12 @@ function resolveServerRoot(): string {
 }
 
 const serverRoot = resolveServerRoot();
-dotenv.config({ path: path.join(serverRoot, '.env') });
+const customEnvPath = process.env.PEEK_ENV_PATH?.trim();
+dotenv.config({
+  path: customEnvPath && fs.existsSync(customEnvPath)
+    ? customEnvPath
+    : path.join(serverRoot, '.env'),
+});
 
 const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
@@ -42,10 +47,12 @@ if (!parsed.success) {
   process.exit(1);
 }
 
+const dataRoot = process.env.PEEK_DATA_DIR?.trim() || serverRoot;
+
 export const env = {
   ...parsed.data,
-  UPLOAD_DIR: path.join(serverRoot, 'uploads'),
-  THUMBS_DIR: path.join(serverRoot, 'uploads', 'thumbs'),
+  UPLOAD_DIR: path.join(dataRoot, 'uploads'),
+  THUMBS_DIR: path.join(dataRoot, 'uploads', 'thumbs'),
   ALLOWED_ORIGINS: Array.from(
     new Set([
       ...parsed.data.CLIENT_ORIGIN.split(',')

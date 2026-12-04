@@ -14,9 +14,16 @@ const path = require('node:path');
 const REPO_ROOT = path.resolve(__dirname, '../../..');
 const SERVER_DIR = path.join(REPO_ROOT, 'apps', 'server');
 const WEB_DIST_INDEX = path.join(REPO_ROOT, 'apps', 'web', 'dist', 'index.html');
-const ICON_PATH = path.join(__dirname, '../assets/icon.png');
+const ICON_PATH = path.join(
+  __dirname,
+  process.platform === 'win32' ? '../assets/icon.ico' : '../assets/icon.png',
+);
+const FALLBACK_PNG_ICON = path.join(__dirname, '../assets/icon.png');
 const DEFAULT_PORT = 4000;
 const DEV_URL = process.env.PEEK_DESKTOP_URL || '';
+
+app.setName('Peek');
+app.setPath('userData', path.join(app.getPath('appData'), 'Peek'));
 
 /** @type {import('node:child_process').ChildProcess | null} */
 let ownedServerProc = null;
@@ -26,10 +33,7 @@ let mainWindow = null;
 function isTrustedOrigin(rawUrl) {
   try {
     const u = new URL(rawUrl);
-    return (
-      u.hostname === 'localhost' ||
-      u.hostname === '127.0.0.1'
-    );
+    return u.hostname === 'localhost' || u.hostname === '127.0.0.1';
   } catch {
     return false;
   }
@@ -75,13 +79,83 @@ async function resolveFreeDesktopPort() {
   throw new Error('Không tìm được cổng localhost trống cho máy chủ Peek Desktop');
 }
 
+function initPackagedUserData(runtimeDir) {
+  const userDataDir = app.getPath('userData');
+  fs.mkdirSync(userDataDir, { recursive: true });
+  fs.mkdirSync(path.join(userDataDir, 'uploads', 'thumbs'), { recursive: true });
+
+  const seedDir = path.join(runtimeDir, 'seed');
+  const dbPath = path.join(userDataDir, 'dev.db');
+  const seedDb = path.join(seedDir, 'dev.db');
+  if (!fs.existsSync(dbPath) && fs.existsSync(seedDb)) {
+    fs.copyFileSync(seedDb, dbPath);
+  }
+
+  const envPath = path.join(userDataDir, '.env');
+  const seedEnv = path.join(seedDir, '.env');
+  if (!fs.existsSync(envPath) && fs.existsSync(seedEnv)) {
+    fs.copyFileSync(seedEnv, envPath);
+  }
+
+  return { userDataDir, dbPath, envPath };
+}
+
+async function startPackagedBackend() {
+  const runtimeDir = path.join(process.resourcesPath, 'runtime');
+  const serverScript = path.join(runtimeDir, 'server.cjs');
+  const webDistDir = path.join(runtimeDir, 'web-dist');
+  const { userDataDir, dbPath, envPath } = initPackagedUserData(runtimeDir);
+
+  const targetPort = await resolveFreeDesktopPort();
+  const targetOrigin = `http://127.0.0.1:${targetPort}`;
+  const healthUrl = `${targetOrigin}/api/v1/health`;
+
+  /** @type {NodeJS.ProcessEnv} */
+  const serverEnv = {
+    ...process.env,
+    ELECTRON_RUN_AS_NODE: '1',
+    NODE_ENV: 'production',
+    NODE_PATH: path.join(runtimeDir, 'vendor_modules'),
+    PORT: String(targetPort),
+    DATABASE_URL: `file:${dbPath.replace(/\\/g, '/')}`,
+    CLIENT_ORIGIN: targetOrigin,
+    PEEK_SERVE_WEB: '1',
+    PEEK_WEB_DIST_DIR: webDistDir,
+    PEEK_DATA_DIR: userDataDir,
+    ...(fs.existsSync(envPath) ? { PEEK_ENV_PATH: envPath } : {}),
+  };
+
+  ownedServerProc = spawn(process.execPath, [serverScript], {
+    cwd: runtimeDir,
+    env: serverEnv,
+    stdio: 'ignore',
+    windowsHide: true,
+  });
+
+  const deadline = Date.now() + 25_000;
+  while (Date.now() < deadline) {
+    if (await isUrlReachable(healthUrl)) {
+      return targetOrigin;
+    }
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  throw new Error(`Không thể khởi động máy chủ Peek trên cổng ${targetPort}`);
+}
+
 async function ensureBackendRunning() {
+  if (app.isPackaged) {
+    return startPackagedBackend();
+  }
+
   const defaultOrigin = `http://127.0.0.1:${DEFAULT_PORT}`;
   if (fs.existsSync(WEB_DIST_INDEX) && (await servesHtml(defaultOrigin))) {
     return defaultOrigin;
   }
 
-  if (await isUrlReachable('http://localhost:5173') && (await isUrlReachable(`${defaultOrigin}/api/v1/health`))) {
+  if (
+    (await isUrlReachable('http://localhost:5173')) &&
+    (await isUrlReachable(`${defaultOrigin}/api/v1/health`))
+  ) {
     return 'http://localhost:5173';
   }
 
@@ -169,6 +243,12 @@ async function createMainWindow() {
   Menu.setApplicationMenu(null);
   configurePermissions();
 
+  const resolvedIcon = fs.existsSync(ICON_PATH)
+    ? ICON_PATH
+    : fs.existsSync(FALLBACK_PNG_ICON)
+      ? FALLBACK_PNG_ICON
+      : undefined;
+
   mainWindow = new BrowserWindow({
     title: 'Peek',
     width: 1360,
@@ -176,7 +256,7 @@ async function createMainWindow() {
     minWidth: 960,
     minHeight: 640,
     backgroundColor: '#07090F',
-    icon: fs.existsSync(ICON_PATH) ? ICON_PATH : undefined,
+    icon: resolvedIcon,
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
@@ -261,7 +341,8 @@ if (!gotLock) {
   app.whenReady().then(() => {
     void createMainWindow().catch((err) => {
       console.error('[Peek Desktop] Lỗi khởi động cửa sổ App:', err);
-      app.quit();
+      killOwnedServer();
+      app.exit(1);
     });
   });
 

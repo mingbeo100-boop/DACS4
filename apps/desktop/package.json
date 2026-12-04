@@ -1,17 +1,55 @@
 {
   "name": "@pulsechat/desktop",
+  "productName": "Peek",
   "version": "1.0.0",
   "private": true,
-  "description": "Peek Desktop App shell (Electron)",
+  "description": "Peek Desktop App (Electron)",
+  "author": "Peek DACS4",
   "main": "src/main.cjs",
   "scripts": {
     "start": "node src/start-desktop.cjs",
     "dev": "node src/wait-and-launch.cjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "prepare:runtime": "node scripts/prepare-runtime.cjs",
+    "pack:exe": "node scripts/prepare-runtime.cjs && electron-builder --win portable --x64"
+  },
+  "build": {
+    "appId": "com.peek.dacs4.desktop",
+    "productName": "Peek",
+    "electronVersion": "35.7.5",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "runtime",
+        "to": "runtime",
+        "filter": ["**/*"]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "signAndEditExecutable": true
+    },
+    "portable": {
+      "artifactName": "Peek.exe"
+    }
   },
   "dependencies": {},
   "devDependencies": {
-    "electron": "^35.7.5",
+    "electron": "35.7.5",
+    "electron-builder": "^26.18.0",
     "typescript": "^5.6.3"
   }
 }

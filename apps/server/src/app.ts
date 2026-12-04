@@ -21,6 +21,10 @@ import { uploadRoutes } from './routes/upload.routes';
 import { userRoutes } from './routes/user.routes';
 
 function resolveWebDistDir(): string | null {
+  const explicit = process.env.PEEK_WEB_DIST_DIR?.trim();
+  if (explicit && fs.existsSync(path.join(explicit, 'index.html'))) {
+    return explicit;
+  }
   let dir = __dirname;
   for (let i = 0; i < 6; i++) {
     const candidate = path.join(dir, 'apps', 'web', 'dist');

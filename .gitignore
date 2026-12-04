@@ -15,3 +15,6 @@ apps/server/uploads/thumbs/*
 Thumbs.db
 *.tsbuildinfo
 apps/desktop/.app-profile/
+apps/desktop/runtime/
+apps/desktop/release/
+*.exe
