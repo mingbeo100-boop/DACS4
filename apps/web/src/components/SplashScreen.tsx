@@ -6,6 +6,7 @@ export const SPLASH_SESSION_KEY = 'peek:splash-seen';
 export interface SplashScreenProps {
   onComplete: () => void;
   onPhaseDissolve?: () => void;
+  transparent?: boolean;
 }
 
 const LETTERS = ['P', 'E', 'E', 'K'] as const;
@@ -103,6 +104,7 @@ function drawFourPointStar(
 export const SplashScreen: React.FC<SplashScreenProps> = ({
   onComplete,
   onPhaseDissolve,
+  transparent = false,
 }) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const stageCurtainRef = useRef<HTMLDivElement>(null);
@@ -189,6 +191,22 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       );
     }
 
+    if (transparent) {
+      if (canvasRef.current) {
+        exitTl.to(
+          canvasRef.current,
+          {
+            opacity: 0,
+            duration: 0.34,
+            ease: 'power2.inOut',
+          },
+          0,
+        );
+      }
+      timelineRef.current = exitTl;
+      return;
+    }
+
     exitTl.to(
       maskProxy,
       {
@@ -201,7 +219,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     );
 
     timelineRef.current = exitTl;
-  }, [applyCurtainMask, finishSplash]);
+  }, [applyCurtainMask, finishSplash, transparent]);
 
   // Theo doi chuot nhe de hat bokeh co chieu sau parallax
   useEffect(() => {
@@ -250,21 +268,22 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     resize();
     window.addEventListener('resize', resize);
 
-    // Khoi tao truoc 56 hat bokeh & sparkle co chieu sau parallax
+    // Khoi tao truoc hat bokeh & sparkle co chieu sau parallax
+    const speedFactor = transparent ? 0.56 : 1;
     const particles: SparkParticle[] = Array.from({ length: 56 }, (_, idx) => {
       const angle = (idx / 56) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
-      const speed = 180 + Math.random() * 520;
+      const speed = (180 + Math.random() * 520) * speedFactor;
       const depth = 0.35 + Math.random() * 0.95;
       return {
         x: width * 0.5,
         y: height * 0.5,
         vx: Math.cos(angle) * speed * depth,
         vy: Math.sin(angle) * speed * depth * 0.72,
-        driftX: (Math.random() - 0.5) * 26 * depth,
-        driftY: (-10 - Math.random() * 24) * depth,
-        radius: depth > 0.95 ? 1.4 + Math.random() * 1.9 : 2.6 + Math.random() * 5.2,
+        driftX: (Math.random() - 0.5) * 20 * depth,
+        driftY: (-8 - Math.random() * 18) * depth,
+        radius: depth > 0.95 ? 1.4 + Math.random() * 1.9 : 2.4 + Math.random() * 4.2,
         depth,
-        alpha: 0.35 + Math.random() * 0.65,
+        alpha: 0.4 + Math.random() * 0.6,
         twinklePhase: Math.random() * Math.PI * 2,
         twinkleSpeed: 2.2 + Math.random() * 3.8,
         color: PARTICLE_COLORS[idx % PARTICLE_COLORS.length],
@@ -304,10 +323,11 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     ) => {
       const cx = width * 0.5;
       const cy = height * 0.5;
-      const startX = fromLeft ? 0 : width;
+      const insetX = transparent ? 56 : 0;
+      const startX = fromLeft ? insetX : width - insetX;
       const startY = fromLeft ? height * 0.72 : height * 0.28;
       const ctrlX = fromLeft ? width * 0.26 : width * 0.74;
-      const ctrlY = fromLeft ? height * 0.14 : height * 0.86;
+      const ctrlY = fromLeft ? height * (transparent ? 0.22 : 0.14) : height * (transparent ? 0.78 : 0.86);
 
       // Duoi chay tu headT - 0.38 -> headT de tao cam giac tia sang lao toc do cao
       const headT = Math.min(1, progress);
@@ -377,14 +397,16 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         if (impactAge < 0.65) {
           const ringP = Math.min(1, impactAge / 0.65);
           const ringEase = 1 - Math.pow(1 - ringP, 4);
-          const maxR = Math.min(width, height) * 0.68;
+          const maxR = Math.min(width, height) * (transparent ? 0.4 : 0.68);
 
           // Loe sang trung tam
           const flashAlpha = Math.max(0, 1 - impactAge / 0.42);
           if (flashAlpha > 0.01) {
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
-            const flashR = 60 + ringEase * 210;
+            const flashR = transparent
+              ? 48 + ringEase * 125
+              : 60 + ringEase * 210;
             const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, flashR);
             grad.addColorStop(0, `rgba(255, 255, 255, ${(flashAlpha * 0.92).toFixed(3)})`);
             grad.addColorStop(0.28, `rgba(0, 240, 255, ${(flashAlpha * 0.58).toFixed(3)})`);
@@ -448,7 +470,13 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
             0.55 + 0.45 * Math.sin(elapsed * p.twinkleSpeed + p.twinklePhase);
           const fadeIn = Math.min(1, impactAge / 0.25);
 
-          ctx.globalAlpha = p.alpha * twinkle * fadeIn * 0.78;
+          // Mo mem o ria cua so trong suot de khong bi cat cut hat khi ra mep 900x500
+          const edgeDist = transparent
+            ? Math.min(drawX, width - drawX, drawY, height - drawY)
+            : 999;
+          const edgeFade = transparent ? Math.max(0, Math.min(1, edgeDist / 48)) : 1;
+
+          ctx.globalAlpha = p.alpha * twinkle * fadeIn * edgeFade * 0.82;
           if (p.radius > 3.2) {
             const bGrad = ctx.createRadialGradient(
               drawX,
@@ -524,7 +552,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
     };
-  }, []);
+  }, [transparent]);
 
   // Kich ban GSAP Timeline chinh (~4.55s) voi cleanup gsap.context + tl.kill()
   useEffect(() => {
@@ -617,6 +645,10 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         0.34,
       );
 
+      const settledShadow = transparent
+        ? '0 6px 24px rgba(4,6,15,0.92), 0 2px 8px rgba(0,0,0,0.85)'
+        : '0 0 26px rgba(255,255,255,0.24)';
+
       // 2. 0.45s - 1.45s: Chu P - E - E - K bat nay da tang + Chromatic Aberration 140ms
       letters.forEach((letterEl, i) => {
         const startAt = 0.45 + i * 0.08;
@@ -647,7 +679,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         ).to(
           letterEl,
           {
-            textShadow: '0 0 26px rgba(255,255,255,0.24)',
+            textShadow: settledShadow,
             duration: 0.09,
             ease: 'power2.inOut',
           },
@@ -758,35 +790,52 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         onDissolveRef.current?.();
       }, undefined, 3.82);
 
-      // 4. 3.90s - 4.55s: Chu phong tien ve camera + Curtain Split 2 nua mo lo app
+      // 4. 3.90s - 4.55s: Mode transparent thi zoom/fade sach xuong Desktop; mode web thi Curtain Split
       if (titleGroupRef.current) {
         tl.to(
           titleGroupRef.current,
           {
-            scale: 1.15,
+            scale: 1.12,
             opacity: 0,
             filter: 'blur(10px)',
-            duration: 0.52,
+            duration: transparent ? 0.48 : 0.52,
             ease: 'power4.inOut',
           },
           3.9,
         );
       }
 
-      tl.to(
-        maskProxy,
-        {
-          split: 52,
-          duration: 0.62,
-          ease: 'power4.inOut',
-          onUpdate: () => applyCurtainMask(maskProxy.split),
-        },
-        3.94,
-      );
+      if (transparent) {
+        if (canvasRef.current) {
+          tl.to(
+            canvasRef.current,
+            {
+              opacity: 0,
+              duration: 0.42,
+              ease: 'power2.inOut',
+            },
+            3.94,
+          );
+        }
+        tl.call(() => {
+          finishSplash();
+        }, undefined, 4.4);
+      } else {
+        tl.to(
+          maskProxy,
+          {
+            split: 52,
+            duration: 0.62,
+            ease: 'power4.inOut',
+            onUpdate: () => applyCurtainMask(maskProxy.split),
+          },
+          3.94,
+        );
 
-      tl.call(() => {
-        finishSplash();
-      }, undefined, 4.56);
+        tl.call(() => {
+          finishSplash();
+        }, undefined, 4.56);
+      }
     }, rootRef);
 
     return () => {
@@ -794,7 +843,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       timelineRef.current = null;
       ctx.revert();
     };
-  }, [applyCurtainMask, finishSplash]);
+  }, [applyCurtainMask, finishSplash, transparent]);
 
   return (
     <div
@@ -804,38 +853,42 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       onClick={triggerFastExit}
       className="fixed inset-0 z-50 cursor-pointer overflow-hidden select-none"
     >
-      {/* Toan bo san khau Splash duoc mask tach doi Curtain Split o cuoi timeline */}
+      {/* Mode trong suot Desktop khong ve nen toi che Desktop; mode Web giu nen #04060F */}
       <div
         ref={stageCurtainRef}
-        className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[#04060F]"
+        className={`relative flex h-full w-full items-center justify-center overflow-hidden ${
+          transparent ? 'bg-transparent' : 'bg-[#04060F]'
+        }`}
       >
-        {/* Cac khoi cau sang long Iridescent Aurora Blobs */}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div
-            ref={blobCyanRef}
-            className="absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-[72%] -translate-y-[58%] rounded-full blur-[110px]"
-            style={{
-              background:
-                'radial-gradient(circle, rgba(0,240,255,0.42) 0%, rgba(59,130,246,0.28) 52%, transparent 76%)',
-            }}
-          />
-          <div
-            ref={blobVioletRef}
-            className="absolute left-1/2 top-1/2 h-[460px] w-[460px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[125px]"
-            style={{
-              background:
-                'radial-gradient(circle, rgba(168,85,247,0.38) 0%, rgba(59,130,246,0.24) 55%, transparent 78%)',
-            }}
-          />
-          <div
-            ref={blobMagentaRef}
-            className="absolute left-1/2 top-1/2 h-[400px] w-[400px] -translate-x-[22%] -translate-y-[38%] rounded-full blur-[110px]"
-            style={{
-              background:
-                'radial-gradient(circle, rgba(255,46,147,0.38) 0%, rgba(168,85,247,0.22) 55%, transparent 76%)',
-            }}
-          />
-        </div>
+        {/* Cac khoi cau sang Aurora chi dung o che do Web nen dac */}
+        {!transparent ? (
+          <div className="pointer-events-none absolute inset-0 overflow-hidden">
+            <div
+              ref={blobCyanRef}
+              className="absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-[72%] -translate-y-[58%] rounded-full blur-[110px]"
+              style={{
+                background:
+                  'radial-gradient(circle, rgba(0,240,255,0.42) 0%, rgba(59,130,246,0.28) 52%, transparent 76%)',
+              }}
+            />
+            <div
+              ref={blobVioletRef}
+              className="absolute left-1/2 top-1/2 h-[460px] w-[460px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[125px]"
+              style={{
+                background:
+                  'radial-gradient(circle, rgba(168,85,247,0.38) 0%, rgba(59,130,246,0.24) 55%, transparent 78%)',
+              }}
+            />
+            <div
+              ref={blobMagentaRef}
+              className="absolute left-1/2 top-1/2 h-[400px] w-[400px] -translate-x-[22%] -translate-y-[38%] rounded-full blur-[110px]"
+              style={{
+                background:
+                  'radial-gradient(circle, rgba(255,46,147,0.38) 0%, rgba(168,85,247,0.22) 55%, transparent 76%)',
+              }}
+            />
+          </div>
+        ) : null}
 
         {/* Canvas 2D 60fps: Tia sang uon cong + Shockwave + Bokeh + Lens Glint */}
         <canvas
@@ -848,13 +901,20 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         <div
           ref={titleGroupRef}
           className="relative z-10 flex flex-col items-center px-6"
-          style={{ perspective: '900px' }}
+          style={{
+            perspective: '900px',
+            filter: transparent
+              ? 'drop-shadow(0 8px 24px rgba(4, 6, 15, 0.9)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85))'
+              : undefined,
+          }}
         >
           <div
             ref={lettersWrapRef}
             className="flex items-center justify-center"
             style={{
-              fontSize: 'clamp(4.5rem, 11vw, 9rem)',
+              fontSize: transparent
+                ? 'clamp(4.2rem, 11vw, 7.6rem)'
+                : 'clamp(4.5rem, 11vw, 9rem)',
               gap: '0.12em',
               transformStyle: 'preserve-3d',
             }}
@@ -898,7 +958,14 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
           <p
             ref={subtitleRef}
-            className="mt-3.5 font-sans text-[10px] sm:text-xs font-light uppercase tracking-[0.35em] text-white/75 pl-[0.35em] text-center"
+            className={`mt-3.5 font-sans text-[10px] sm:text-xs font-light uppercase tracking-[0.35em] pl-[0.35em] text-center ${
+              transparent ? 'text-white/95 font-normal' : 'text-white/75'
+            }`}
+            style={
+              transparent
+                ? { textShadow: '0 2px 10px rgba(0, 0, 0, 0.92)' }
+                : undefined
+            }
           >
             REALTIME WEBGL EXPERIENCE
           </p>

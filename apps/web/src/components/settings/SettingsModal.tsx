@@ -392,7 +392,11 @@ export const SettingsModal: React.FC = () => {
                 variant="outline"
                 onClick={() => {
                   setSettingsOpen(false);
-                  requestSplashReplay();
+                  if (window.peekDesktop?.replaySplash) {
+                    window.peekDesktop.replaySplash();
+                  } else {
+                    requestSplashReplay();
+                  }
                 }}
                 className="w-full justify-center gap-2"
               >

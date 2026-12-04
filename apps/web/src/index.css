@@ -106,6 +106,14 @@
   h1, h2, h3, h4, .font-display {
     font-family: 'Plus Jakarta Sans', 'Be Vietnam Pro', system-ui, sans-serif;
   }
+
+  html[data-window='splash'],
+  html[data-window='splash'] body,
+  html[data-window='splash'] #root {
+    background: transparent !important;
+    background-color: transparent !important;
+    overflow: hidden !important;
+  }
 }
 
 @layer utilities {

@@ -4,6 +4,7 @@ const {
   Menu,
   desktopCapturer,
   dialog,
+  ipcMain,
   session,
   shell,
 } = require('electron');
@@ -29,7 +30,14 @@ app.setPath('userData', path.join(app.getPath('appData'), 'Peek'));
 /** @type {import('node:child_process').ChildProcess | null} */
 let ownedServerProc = null;
 /** @type {BrowserWindow | null} */
+let splashWindow = null;
+/** @type {BrowserWindow | null} */
 let mainWindow = null;
+let cachedAppUrl = '';
+let mainReadyToShow = false;
+let splashCompleted = false;
+/** @type {NodeJS.Timeout | null} */
+let splashFallbackTimer = null;
 
 function isTrustedOrigin(rawUrl) {
   try {
@@ -278,11 +286,107 @@ function configurePermissions() {
   });
 }
 
-const SPLASH_DATA_URL =
-  'data:text/html;charset=utf-8,' +
-  encodeURIComponent(`<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#04060F;overflow:hidden}.bg{position:fixed;inset:0;background:radial-gradient(circle at 50% 50%,rgba(168,85,247,.16) 0%,rgba(0,240,255,.12) 32%,rgba(255,46,147,.08) 54%,transparent 75%)}</style></head><body><div class="bg"></div></body></html>`);
+function clearSplashFallbackTimer() {
+  if (splashFallbackTimer) {
+    clearTimeout(splashFallbackTimer);
+    splashFallbackTimer = null;
+  }
+}
 
-async function createMainWindow() {
+function closeSplashWindow() {
+  clearSplashFallbackTimer();
+  if (splashWindow && !splashWindow.isDestroyed()) {
+    splashWindow.close();
+  }
+  splashWindow = null;
+}
+
+function tryRevealMainWindow() {
+  if (!splashCompleted || !mainReadyToShow) return;
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+
+  if (!mainWindow.isVisible()) {
+    mainWindow.show();
+  }
+  if (mainWindow.isMinimized()) {
+    mainWindow.restore();
+  }
+  mainWindow.focus();
+  closeSplashWindow();
+}
+
+function createSplashWindow(resolvedIcon, appOriginPromise, isReplay = false) {
+  if (splashWindow && !splashWindow.isDestroyed()) {
+    splashWindow.focus();
+    return;
+  }
+
+  splashCompleted = false;
+  clearSplashFallbackTimer();
+
+  splashWindow = new BrowserWindow({
+    width: 900,
+    height: 500,
+    transparent: true,
+    frame: false,
+    thickFrame: false,
+    backgroundColor: '#00000000',
+    hasShadow: false,
+    alwaysOnTop: true,
+    center: true,
+    resizable: false,
+    skipTaskbar: true,
+    show: false,
+    paintWhenInitiallyHidden: true,
+    icon: resolvedIcon,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      backgroundThrottling: false,
+    },
+  });
+
+  splashWindow.once('ready-to-show', () => {
+    if (splashWindow && !splashWindow.isDestroyed() && !splashCompleted) {
+      splashWindow.show();
+      splashWindow.focus();
+    }
+  });
+
+  // Phong ho qua 8.5s khong nhan duoc IPC splash-complete de tranh kẹt an app
+  splashFallbackTimer = setTimeout(() => {
+    if (!splashCompleted) {
+      splashCompleted = true;
+      if (isReplay) {
+        closeSplashWindow();
+      } else {
+        tryRevealMainWindow();
+      }
+    }
+  }, 8_500);
+
+  splashWindow.on('closed', () => {
+    clearSplashFallbackTimer();
+    splashWindow = null;
+    if (!splashCompleted) {
+      splashCompleted = true;
+      if (!isReplay) {
+        tryRevealMainWindow();
+      }
+    }
+  });
+
+  void appOriginPromise.then((origin) => {
+    if (!splashWindow || splashWindow.isDestroyed()) return;
+    const splashUrl = new URL(origin);
+    splashUrl.searchParams.set('window', 'splash');
+    void splashWindow.loadURL(splashUrl.toString());
+  });
+}
+
+async function createDesktopWindows() {
   Menu.setApplicationMenu(null);
   configurePermissions();
 
@@ -299,16 +403,18 @@ async function createMainWindow() {
     ? Promise.resolve(DEV_URL)
     : ensureBackendRunning();
 
+  mainReadyToShow = false;
   mainWindow = new BrowserWindow({
     title: 'Peek',
     width: 1360,
     height: 860,
     minWidth: 960,
     minHeight: 640,
-    backgroundColor: '#04060F',
+    backgroundColor: '#070B19',
     icon: resolvedIcon,
     autoHideMenuBar: true,
-    show: !isSmoke,
+    show: false,
+    paintWhenInitiallyHidden: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -318,6 +424,7 @@ async function createMainWindow() {
   });
 
   if (isSmoke) {
+    splashCompleted = true;
     mainWindow.webContents.once('did-fail-load', (_ev, code, desc) => {
       console.error('[Peek Desktop Smoke] Failed to load:', code, desc);
       killOwnedServer();
@@ -340,7 +447,11 @@ async function createMainWindow() {
       }
     });
   } else {
-    void mainWindow.loadURL(SPLASH_DATA_URL);
+    mainWindow.once('ready-to-show', () => {
+      mainReadyToShow = true;
+      tryRevealMainWindow();
+    });
+    createSplashWindow(resolvedIcon, targetUrlPromise, false);
   }
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -360,9 +471,11 @@ async function createMainWindow() {
 
   mainWindow.on('closed', () => {
     mainWindow = null;
+    closeSplashWindow();
   });
 
   const appUrl = await targetUrlPromise;
+  cachedAppUrl = appUrl;
   if (mainWindow && !mainWindow.isDestroyed()) {
     await mainWindow.loadURL(appUrl);
   }
@@ -375,14 +488,38 @@ if (!gotLock) {
   app.setAppUserModelId('com.peek.dacs4.desktop');
 
   app.on('second-instance', () => {
-    if (mainWindow) {
+    if (splashWindow && !splashWindow.isDestroyed() && !splashCompleted) {
+      splashWindow.focus();
+      return;
+    }
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (!mainWindow.isVisible()) mainWindow.show();
       if (mainWindow.isMinimized()) mainWindow.restore();
       mainWindow.focus();
     }
   });
 
   app.whenReady().then(() => {
-    void createMainWindow().catch((err) => {
+    ipcMain.on('splash-complete', () => {
+      splashCompleted = true;
+      if (mainReadyToShow) {
+        tryRevealMainWindow();
+      } else if (!mainWindow || mainWindow.isDestroyed()) {
+        closeSplashWindow();
+      }
+    });
+
+    ipcMain.on('replay-splash', () => {
+      if (!cachedAppUrl) return;
+      const resolvedIcon = fs.existsSync(ICON_PATH)
+        ? ICON_PATH
+        : fs.existsSync(FALLBACK_PNG_ICON)
+          ? FALLBACK_PNG_ICON
+          : undefined;
+      createSplashWindow(resolvedIcon, Promise.resolve(cachedAppUrl), true);
+    });
+
+    void createDesktopWindows().catch((err) => {
       console.error('[Peek Desktop] Lỗi khởi động cửa sổ App:', err);
       if (process.env.PEEK_SMOKE_TEST !== '1') {
         dialog.showErrorBox(

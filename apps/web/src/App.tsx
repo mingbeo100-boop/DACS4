@@ -19,6 +19,14 @@ function readSplashSeenInSession(): boolean {
   }
 }
 
+function isSplashWindowRoute(): boolean {
+  try {
+    return new URLSearchParams(window.location.search).get('window') === 'splash';
+  } catch {
+    return false;
+  }
+}
+
 const loadIntroShowcase = () =>
   import('@/components/auth/IntroShowcase').then((m) => ({
     default: m.IntroShowcase,
@@ -27,6 +35,9 @@ const loadIntroShowcase = () =>
 const IntroShowcase = lazy(loadIntroShowcase);
 
 export const App: React.FC = () => {
+  const isSplashOnly = isSplashWindowRoute();
+  const isDesktopMain = !isSplashOnly && Boolean(window.peekDesktop?.isDesktop);
+
   const token = useAuthStore((s) => s.token);
   const updateUser = useAuthStore((s) => s.updateUser);
   const themeMode = useSettingsStore((s) => s.themeMode);
@@ -35,8 +46,9 @@ export const App: React.FC = () => {
   const setIntroOpen = useUiStore((s) => s.setIntroOpen);
   const splashReplayTick = useUiStore((s) => s.splashReplayTick);
 
-  // Luon mo bang SplashScreen kieu Riot Client -> IntroShowcase -> AuthScreen/AppShell
+  // Desktop mainWindow an san duoi splashWindow -> KHONG chay <SplashScreen /> ben trong mainWindow
   const [openingSplash, setOpeningSplash] = useState<boolean>(() => {
+    if (isSplashOnly || isDesktopMain) return false;
     const oncePerSession = useSettingsStore.getState().splashOncePerSession;
     return !(oncePerSession && readSplashSeenInSession());
   });
@@ -49,24 +61,28 @@ export const App: React.FC = () => {
     setRevealStage(true);
     setOpeningSplash(false);
   }, []);
+  const handleDesktopSplashComplete = useCallback(() => {
+    window.peekDesktop?.notifySplashComplete?.();
+  }, []);
 
-  // Cho phep xem lai SplashScreen bat ky luc nao tu Settings
+  // Cho phep xem lai SplashScreen tren ban Web (ban Desktop dung IPC replaySplash)
   useEffect(() => {
-    if (splashReplayTick === 0) return;
+    if (splashReplayTick === 0 || isSplashOnly || isDesktopMain) return;
     setRevealStage(false);
     setSplashKey((k) => k + 1);
     setOpeningSplash(true);
-  }, [splashReplayTick]);
+  }, [isDesktopMain, isSplashOnly, splashReplayTick]);
 
-  // Preload san chunk IntroShowcase ngay luc splash PEEK dang hien
+  // Preload san chunk IntroShowcase
   useEffect(() => {
-    if (!token && introOpen) {
+    if (!isSplashOnly && !token && introOpen) {
       void loadIntroShowcase();
     }
-  }, [introOpen, token]);
+  }, [introOpen, isSplashOnly, token]);
 
-  // Dong bo class dark/light & data-accent tren <html>
+  // Dong bo class dark/light & data-accent tren <html> (bo qua khi o cua so splash trong suot)
   useEffect(() => {
+    if (isSplashOnly) return;
     const root = document.documentElement;
     if (themeMode === 'dark') {
       root.classList.add('dark');
@@ -74,18 +90,22 @@ export const App: React.FC = () => {
       root.classList.remove('dark');
     }
     root.setAttribute('data-accent', accentTheme);
-  }, [themeMode, accentTheme]);
+  }, [accentTheme, isSplashOnly, themeMode]);
 
-  // Xac minh lai token khi reload trang
+  // Xac minh lai token khi reload trang (bo qua khi o cua so splash)
   useEffect(() => {
-    if (!token) return;
+    if (isSplashOnly || !token) return;
     authApi
       .me()
       .then((res) => updateUser(res.user))
       .catch(() => {
         // 401 da duoc apiRequest xu ly tu dong
       });
-  }, [token, updateUser]);
+  }, [isSplashOnly, token, updateUser]);
+
+  if (isSplashOnly) {
+    return <SplashScreen transparent onComplete={handleDesktopSplashComplete} />;
+  }
 
   const shouldRenderMainStage = !openingSplash || revealStage;
 
@@ -94,11 +114,11 @@ export const App: React.FC = () => {
       <TooltipProvider delayDuration={220}>
         {shouldRenderMainStage ? (
           introOpen && !token ? (
-            <Suspense fallback={<div className="h-screen w-screen bg-[#04060F]" />}>
+            <Suspense fallback={<div className="h-screen w-screen bg-[#070B19]" />}>
               <IntroShowcase onComplete={handleCompleteIntro} />
             </Suspense>
           ) : introOpen && token ? (
-            <Suspense fallback={<div className="h-screen w-screen bg-[#04060F]" />}>
+            <Suspense fallback={<div className="h-screen w-screen bg-[#070B19]" />}>
               <IntroShowcase onComplete={handleCompleteIntro} />
             </Suspense>
           ) : token ? (
@@ -107,7 +127,7 @@ export const App: React.FC = () => {
             <AuthScreen />
           )
         ) : (
-          <div className="h-screen w-screen bg-[#04060F]" />
+          <div className="h-screen w-screen bg-[#070B19]" />
         )}
 
         {openingSplash ? (

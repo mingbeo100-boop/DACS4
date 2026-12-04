@@ -2,6 +2,22 @@
 <html lang="vi" class="dark">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      if (new URLSearchParams(window.location.search).get('window') === 'splash') {
+        document.documentElement.setAttribute('data-window', 'splash');
+      } else {
+        document.documentElement.style.backgroundColor = '#070B19';
+      }
+    </script>
+    <style>
+      html[data-window='splash'],
+      html[data-window='splash'] body,
+      html[data-window='splash'] #root {
+        background: transparent !important;
+        background-color: transparent !important;
+        overflow: hidden !important;
+      }
+    </style>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Peek — Nhắn tin Thời gian thực UI Max & WebGL</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -11,7 +27,7 @@
       rel="stylesheet"
     />
   </head>
-  <body class="bg-[#04060F] antialiased selection:bg-primary/30 selection:text-foreground overflow-hidden">
+  <body class="bg-[#070B19] antialiased selection:bg-primary/30 selection:text-foreground overflow-hidden">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
