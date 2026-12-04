@@ -280,7 +280,7 @@ function configurePermissions() {
 
 const SPLASH_DATA_URL =
   'data:text/html;charset=utf-8,' +
-  encodeURIComponent(`<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#020617;overflow:hidden}.bg{position:fixed;inset:0;background:radial-gradient(circle at 18% 22%,rgba(99,102,241,.26) 0%,transparent 54%),radial-gradient(circle at 52% 48%,rgba(6,182,212,.22) 0%,transparent 56%),radial-gradient(circle at 84% 78%,rgba(236,72,153,.24) 0%,transparent 56%),linear-gradient(135deg,#06142e 0%,#141032 48%,#210b2c 100%)}</style></head><body><div class="bg"></div></body></html>`);
+  encodeURIComponent(`<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#04060F;overflow:hidden}.bg{position:fixed;inset:0;background:radial-gradient(circle at 50% 50%,rgba(168,85,247,.16) 0%,rgba(0,240,255,.12) 32%,rgba(255,46,147,.08) 54%,transparent 75%)}</style></head><body><div class="bg"></div></body></html>`);
 
 async function createMainWindow() {
   Menu.setApplicationMenu(null);
@@ -305,7 +305,7 @@ async function createMainWindow() {
     height: 860,
     minWidth: 960,
     minHeight: 640,
-    backgroundColor: '#020617',
+    backgroundColor: '#04060F',
     icon: resolvedIcon,
     autoHideMenuBar: true,
     show: !isSmoke,

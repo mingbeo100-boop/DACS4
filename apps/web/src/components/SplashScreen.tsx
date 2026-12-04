@@ -1,7 +1,5 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
-import { THEME_OPTIONS } from '@/config/themes';
-import { useSettingsStore } from '@/stores/useSettingsStore';
+import React, { useCallback, useEffect, useRef } from 'react';
+import gsap from 'gsap';
 
 export const SPLASH_SESSION_KEY = 'peek:splash-seen';
 
@@ -10,34 +8,131 @@ export interface SplashScreenProps {
   onPhaseDissolve?: () => void;
 }
 
-type SplashStep =
-  | 'popInit'
-  | 'popPeak'
-  | 'popSettle'
-  | 'slide'
-  | 'line2'
-  | 'fadeCluster'
-  | 'exitBackdrop';
+const LETTERS = ['P', 'E', 'E', 'K'] as const;
 
-const EASE_RIOT: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const PARTICLE_COLORS = [
+  '#00F0FF', // Electric Cyan
+  '#FFFFFF', // Crisp White
+  '#A855F7', // Neon Violet
+  '#FF2E93', // Hot Magenta
+  '#3B82F6', // Royal Blue
+];
+
+interface SparkParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  driftX: number;
+  driftY: number;
+  radius: number;
+  depth: number;
+  alpha: number;
+  twinklePhase: number;
+  twinkleSpeed: number;
+  color: string;
+}
+
+function quadBezierPoint(
+  p0x: number,
+  p0y: number,
+  cx: number,
+  cy: number,
+  p1x: number,
+  p1y: number,
+  t: number,
+): [number, number] {
+  const inv = 1 - t;
+  return [
+    inv * inv * p0x + 2 * inv * t * cx + t * t * p1x,
+    inv * inv * p0y + 2 * inv * t * cy + t * t * p1y,
+  ];
+}
+
+function drawFourPointStar(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  outerR: number,
+  innerR: number,
+  rotationRad: number,
+  alpha: number,
+  color: string,
+) {
+  if (alpha <= 0.01 || outerR <= 0.5) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rotationRad);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = alpha;
+
+  // Anh sang loi tron nho tai tam sao
+  const coreGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, outerR * 0.55);
+  coreGrad.addColorStop(0, '#FFFFFF');
+  coreGrad.addColorStop(0.35, color);
+  coreGrad.addColorStop(1, 'transparent');
+  ctx.fillStyle = coreGrad;
+  ctx.beginPath();
+  ctx.arc(0, 0, outerR * 0.55, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 4 canh sao nhon kieu anime lens glint
+  ctx.beginPath();
+  for (let i = 0; i < 4; i += 1) {
+    const angle = (i * Math.PI) / 2;
+    const nextAngle = angle + Math.PI / 4;
+    const tipX = Math.cos(angle) * outerR;
+    const tipY = Math.sin(angle) * outerR;
+    const waistX = Math.cos(nextAngle) * innerR;
+    const waistY = Math.sin(nextAngle) * innerR;
+    if (i === 0) {
+      ctx.moveTo(tipX, tipY);
+    } else {
+      ctx.lineTo(tipX, tipY);
+    }
+    ctx.quadraticCurveTo(0, 0, waistX, waistY);
+  }
+  ctx.closePath();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 14;
+  ctx.fill();
+  ctx.restore();
+}
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({
   onComplete,
   onPhaseDissolve,
 }) => {
-  const accentTheme = useSettingsStore((s) => s.accentTheme);
-  const theme =
-    THEME_OPTIONS.find((item) => item.id === accentTheme) ?? THEME_OPTIONS[0];
+  const rootRef = useRef<HTMLDivElement>(null);
+  const stageCurtainRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  const rowRef = useRef<HTMLDivElement>(null);
-  const textColRef = useRef<HTMLDivElement>(null);
+  const blobCyanRef = useRef<HTMLDivElement>(null);
+  const blobVioletRef = useRef<HTMLDivElement>(null);
+  const blobMagentaRef = useRef<HTMLDivElement>(null);
 
-  const [centerShiftX, setCenterShiftX] = useState(86);
-  const [step, setStep] = useState<SplashStep>('popInit');
+  const titleGroupRef = useRef<HTMLDivElement>(null);
+  const lettersWrapRef = useRef<HTMLDivElement>(null);
+  const letterRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const sweepRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const dividerRef = useRef<HTMLDivElement>(null);
+  const subtitleRef = useRef<HTMLParagraphElement>(null);
 
-  const completedRef = useRef(false);
   const onCompleteRef = useRef(onComplete);
   const onDissolveRef = useRef(onPhaseDissolve);
+  const timelineRef = useRef<gsap.core.Timeline | null>(null);
+  const completedRef = useRef(false);
+  const exitingRef = useRef(false);
+
+  // Luu vi tri 4 canh chu P va K de Canvas ve lens glint chuan theo DOM
+  const glintAnchorsRef = useRef<{
+    pX: number;
+    pY: number;
+    kX: number;
+    kY: number;
+  }>({ pX: 0, pY: 0, kX: 0, kY: 0 });
+  const pointerOffsetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
   onCompleteRef.current = onComplete;
   onDissolveRef.current = onPhaseDissolve;
@@ -48,167 +143,768 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     try {
       window.sessionStorage.setItem(SPLASH_SESSION_KEY, '1');
     } catch {
-      // Bo qua neu browser chan sessionStorage
+      // Bo qua neu trinh duyet chan sessionStorage
     }
     onCompleteRef.current();
   }, []);
 
-  // Can chinh vi tri ban dau cua Icon ngay tai tam man hinh truoc khi paint
-  useLayoutEffect(() => {
-    const rowEl = rowRef.current;
-    const textEl = textColRef.current;
-    if (!rowEl || !textEl) return;
-
-    const computed = window.getComputedStyle(rowEl);
-    const gapPx = Number.parseFloat(computed.columnGap || computed.gap || '16') || 16;
-    const textW = textEl.getBoundingClientRect().width;
-    if (textW > 0) {
-      setCenterShiftX((textW + gapPx) / 2);
+  const applyCurtainMask = useCallback((splitPercent: number) => {
+    const el = stageCurtainRef.current;
+    if (!el) return;
+    if (splitPercent <= 0.01) {
+      el.style.maskImage = 'none';
+      el.style.webkitMaskImage = 'none';
+      return;
     }
+    const topEdge = Math.max(0, 50 - splitPercent);
+    const botEdge = Math.min(100, 50 + splitPercent);
+    const gradient = `linear-gradient(to bottom, #000 0%, #000 ${topEdge.toFixed(2)}%, transparent ${topEdge.toFixed(2)}%, transparent ${botEdge.toFixed(2)}%, #000 ${botEdge.toFixed(2)}%, #000 100%)`;
+    el.style.maskImage = gradient;
+    el.style.webkitMaskImage = gradient;
   }, []);
 
-  useEffect(() => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) {
-      setStep('line2');
-      const tWarm = window.setTimeout(() => onDissolveRef.current?.(), 120);
-      const tFade = window.setTimeout(() => setStep('exitBackdrop'), 240);
-      const tDone = window.setTimeout(finishSplash, 380);
-      return () => {
-        window.clearTimeout(tWarm);
-        window.clearTimeout(tFade);
-        window.clearTimeout(tDone);
-      };
+  const triggerFastExit = useCallback(() => {
+    if (exitingRef.current || completedRef.current) return;
+    exitingRef.current = true;
+
+    timelineRef.current?.kill();
+    onDissolveRef.current?.();
+
+    const maskProxy = { split: 0 };
+    const exitTl = gsap.timeline({
+      onComplete: finishSplash,
+    });
+
+    if (titleGroupRef.current) {
+      exitTl.to(
+        titleGroupRef.current,
+        {
+          scale: 1.15,
+          opacity: 0,
+          filter: 'blur(10px)',
+          duration: 0.36,
+          ease: 'power4.inOut',
+        },
+        0,
+      );
     }
 
-    // 0.00s -> 0.35s: Pop-in tai tam (scale 0.15 -> 1.06 -> 1.00)
-    const rafId = window.requestAnimationFrame(() => {
-      setStep('popPeak');
+    exitTl.to(
+      maskProxy,
+      {
+        split: 52,
+        duration: 0.44,
+        ease: 'power4.inOut',
+        onUpdate: () => applyCurtainMask(maskProxy.split),
+      },
+      0.04,
+    );
+
+    timelineRef.current = exitTl;
+  }, [applyCurtainMask, finishSplash]);
+
+  // Theo doi chuot nhe de hat bokeh co chieu sau parallax
+  useEffect(() => {
+    const handleMove = (e: PointerEvent) => {
+      const nx = e.clientX / Math.max(1, window.innerWidth) - 0.5;
+      const ny = e.clientY / Math.max(1, window.innerHeight) - 0.5;
+      pointerOffsetRef.current.x = nx * 28;
+      pointerOffsetRef.current.y = ny * 20;
+    };
+    window.addEventListener('pointermove', handleMove, { passive: true });
+    return () => window.removeEventListener('pointermove', handleMove);
+  }, []);
+
+  // An phim Space hoac click de bo qua nhanh (khong hien chu huong dan)
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === ' ' || e.key === 'Escape' || e.key === 'Enter') {
+        e.preventDefault();
+        triggerFastExit();
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [triggerFastExit]);
+
+  // Loop HTML5 Canvas 2D 60fps: 2 vet sang uon cong hoi tu -> no shockwave -> hat bokeh -> sao 4 canh
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return undefined;
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    // Khoi tao truoc 56 hat bokeh & sparkle co chieu sau parallax
+    const particles: SparkParticle[] = Array.from({ length: 56 }, (_, idx) => {
+      const angle = (idx / 56) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+      const speed = 180 + Math.random() * 520;
+      const depth = 0.35 + Math.random() * 0.95;
+      return {
+        x: width * 0.5,
+        y: height * 0.5,
+        vx: Math.cos(angle) * speed * depth,
+        vy: Math.sin(angle) * speed * depth * 0.72,
+        driftX: (Math.random() - 0.5) * 26 * depth,
+        driftY: (-10 - Math.random() * 24) * depth,
+        radius: depth > 0.95 ? 1.4 + Math.random() * 1.9 : 2.6 + Math.random() * 5.2,
+        depth,
+        alpha: 0.35 + Math.random() * 0.65,
+        twinklePhase: Math.random() * Math.PI * 2,
+        twinkleSpeed: 2.2 + Math.random() * 3.8,
+        color: PARTICLE_COLORS[idx % PARTICLE_COLORS.length],
+      };
     });
-    const tSettle = window.setTimeout(() => setStep('popSettle'), 230);
-    // 0.35s -> 0.55s: Nghi 200ms; 0.55s -> 0.85s: Slide trai + hien dong 1 PEEK
-    const tSlide = window.setTimeout(() => setStep('slide'), 550);
-    // 0.85s -> 1.15s: Hien dong 2 CLIENT ngay duoi dong 1
-    const tLine2 = window.setTimeout(() => setStep('line2'), 850);
-    // 1.50s: Render ngam lop giao dien ben duoi de khi tat splash khong bi chop den
-    const tWarm = window.setTimeout(() => onDissolveRef.current?.(), 1500);
-    // 1.15s -> 2.05s: Giu hinh ~0.9s, sau do 2.05s -> 2.25s: cum logo bien mat dut khoat
-    const tFadeCluster = window.setTimeout(() => setStep('fadeCluster'), 2050);
-    // 2.18s -> 2.32s: Mo lop nen trong ~140ms va vao giao dien chinh (~2.3s)
-    const tExitBackdrop = window.setTimeout(() => setStep('exitBackdrop'), 2180);
-    const tDone = window.setTimeout(finishSplash, 2320);
+
+    let burstTriggered = false;
+    let lastTime = performance.now();
+    const startTime = lastTime;
+    let rafId = 0;
+
+    const updateGlintAnchors = () => {
+      const pEl = letterRefs.current[0];
+      const kEl = letterRefs.current[3];
+      if (pEl) {
+        const r = pEl.getBoundingClientRect();
+        glintAnchorsRef.current.pX = r.left + r.width * 0.16;
+        glintAnchorsRef.current.pY = r.top + r.height * 0.16;
+      } else {
+        glintAnchorsRef.current.pX = width * 0.36;
+        glintAnchorsRef.current.pY = height * 0.42;
+      }
+      if (kEl) {
+        const r = kEl.getBoundingClientRect();
+        glintAnchorsRef.current.kX = r.right - r.width * 0.06;
+        glintAnchorsRef.current.kY = r.top + r.height * 0.14;
+      } else {
+        glintAnchorsRef.current.kX = width * 0.64;
+        glintAnchorsRef.current.kY = height * 0.42;
+      }
+    };
+
+    const drawCurvedStreak = (
+      progress: number,
+      fromLeft: boolean,
+      color: string,
+    ) => {
+      const cx = width * 0.5;
+      const cy = height * 0.5;
+      const startX = fromLeft ? 0 : width;
+      const startY = fromLeft ? height * 0.72 : height * 0.28;
+      const ctrlX = fromLeft ? width * 0.26 : width * 0.74;
+      const ctrlY = fromLeft ? height * 0.14 : height * 0.86;
+
+      // Duoi chay tu headT - 0.38 -> headT de tao cam giac tia sang lao toc do cao
+      const headT = Math.min(1, progress);
+      const tailT = Math.max(0, headT - 0.36);
+      const steps = 18;
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+
+      for (let i = 0; i < steps; i += 1) {
+        const seg0 = tailT + ((headT - tailT) * i) / steps;
+        const seg1 = tailT + ((headT - tailT) * (i + 1)) / steps;
+        const [x0, y0] = quadBezierPoint(startX, startY, ctrlX, ctrlY, cx, cy, seg0);
+        const [x1, y1] = quadBezierPoint(startX, startY, ctrlX, ctrlY, cx, cy, seg1);
+        const frac = (i + 1) / steps;
+
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.strokeStyle = frac > 0.82 ? '#FFFFFF' : color;
+        ctx.lineWidth = 1.2 + frac * 4.5;
+        ctx.globalAlpha = frac * 0.92;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 18;
+        ctx.stroke();
+      }
+      ctx.restore();
+    };
+
+    const drawFrame = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const elapsed = (now - startTime) / 1000;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+
+      const cx = width * 0.5;
+      const cy = height * 0.5;
+
+      // 1. Tia sang hoi tu ngay o frame dau tien (0.00s - 0.44s)
+      if (elapsed < 0.52) {
+        const moveP = Math.min(1, 0.08 + elapsed / 0.39);
+        const eased = 1 - Math.pow(1 - moveP, 3);
+        const streakFade = elapsed > 0.41 ? Math.max(0, 1 - (elapsed - 0.41) / 0.11) : 1;
+        if (streakFade > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = streakFade;
+          drawCurvedStreak(eased, true, '#00F0FF');
+          drawCurvedStreak(eased, false, '#FF2E93');
+          ctx.restore();
+        }
+      }
+
+      // 2. Cu loe va cham + vong song xung kich manh (0.40s - 1.05s)
+      if (elapsed >= 0.40) {
+        if (!burstTriggered) {
+          burstTriggered = true;
+          particles.forEach((p) => {
+            p.x = cx + (Math.random() - 0.5) * 14;
+            p.y = cy + (Math.random() - 0.5) * 14;
+          });
+        }
+
+        const impactAge = elapsed - 0.40;
+        if (impactAge < 0.65) {
+          const ringP = Math.min(1, impactAge / 0.65);
+          const ringEase = 1 - Math.pow(1 - ringP, 4);
+          const maxR = Math.min(width, height) * 0.68;
+
+          // Loe sang trung tam
+          const flashAlpha = Math.max(0, 1 - impactAge / 0.42);
+          if (flashAlpha > 0.01) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            const flashR = 60 + ringEase * 210;
+            const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, flashR);
+            grad.addColorStop(0, `rgba(255, 255, 255, ${(flashAlpha * 0.92).toFixed(3)})`);
+            grad.addColorStop(0.28, `rgba(0, 240, 255, ${(flashAlpha * 0.58).toFixed(3)})`);
+            grad.addColorStop(0.62, `rgba(168, 85, 247, ${(flashAlpha * 0.34).toFixed(3)})`);
+            grad.addColorStop(1, 'transparent');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(cx, cy, flashR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Vong song xung kich chinh (Cyan) & vong phu (Magenta)
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.beginPath();
+          ctx.arc(cx, cy, 10 + ringEase * maxR, 0, Math.PI * 2);
+          ctx.strokeStyle = '#00F0FF';
+          ctx.lineWidth = Math.max(0.6, 2.4 * (1 - ringP));
+          ctx.globalAlpha = (1 - ringP) * 0.78;
+          ctx.shadowColor = '#00F0FF';
+          ctx.shadowBlur = 14;
+          ctx.stroke();
+
+          if (ringP > 0.08) {
+            const subP = Math.min(1, (ringP - 0.08) / 0.92);
+            const subEase = 1 - Math.pow(1 - subP, 3);
+            ctx.beginPath();
+            ctx.arc(cx, cy, 8 + subEase * maxR * 0.82, 0, Math.PI * 2);
+            ctx.strokeStyle = '#FF2E93';
+            ctx.lineWidth = Math.max(0.5, 1.6 * (1 - subP));
+            ctx.globalAlpha = (1 - subP) * 0.6;
+            ctx.shadowColor = '#FF2E93';
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 3. Hat anh sang Bokeh & Sparkle particles bung toa va bay lo lung parallax
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const pxShift = pointerOffsetRef.current.x;
+        const pyShift = pointerOffsetRef.current.y;
+
+        particles.forEach((p) => {
+          // Giam toc nhanh sau vu no thanh dong troi lo lung mem mai
+          const damping = Math.exp(-3.4 * dt);
+          p.vx *= damping;
+          p.vy *= damping;
+          p.x += (p.vx + p.driftX) * dt;
+          p.y += (p.vy + p.driftY) * dt;
+
+          // Bao boc lai trong man hinh neu hat troi ra ngoai mep
+          if (p.x < -30) p.x = width + 25;
+          if (p.x > width + 30) p.x = -25;
+          if (p.y < -30) p.y = height + 25;
+
+          const drawX = p.x + pxShift * p.depth;
+          const drawY = p.y + pyShift * p.depth;
+          const twinkle =
+            0.55 + 0.45 * Math.sin(elapsed * p.twinkleSpeed + p.twinklePhase);
+          const fadeIn = Math.min(1, impactAge / 0.25);
+
+          ctx.globalAlpha = p.alpha * twinkle * fadeIn * 0.78;
+          if (p.radius > 3.2) {
+            const bGrad = ctx.createRadialGradient(
+              drawX,
+              drawY,
+              0,
+              drawX,
+              drawY,
+              p.radius * 2.2,
+            );
+            bGrad.addColorStop(0, p.color);
+            bGrad.addColorStop(1, 'transparent');
+            ctx.fillStyle = bGrad;
+            ctx.beginPath();
+            ctx.arc(drawX, drawY, p.radius * 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = p.color;
+            ctx.shadowColor = p.color;
+            ctx.shadowBlur = 8;
+            ctx.beginPath();
+            ctx.arc(drawX, drawY, p.radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+        ctx.restore();
+      }
+
+      // 4. Ngoi sao 4 canh (Anime Lens Glint) bam theo vi tri chu P va K
+      updateGlintAnchors();
+
+      // Glint nhe o goc chu P ngay nhip dap chu (~0.62s - 1.18s)
+      if (elapsed >= 0.62 && elapsed <= 1.18) {
+        const gP = (elapsed - 0.62) / 0.56;
+        const bell = Math.sin(gP * Math.PI);
+        drawFourPointStar(
+          ctx,
+          glintAnchorsRef.current.pX,
+          glintAnchorsRef.current.pY,
+          24 * bell,
+          3.2 * bell,
+          0.18 + gP * 0.32,
+          bell * 0.92,
+          '#00F0FF',
+        );
+      }
+
+      // Glint cao trao sac net o goc tren ben phai chu K tai moc 2.35s
+      if (elapsed >= 2.32 && elapsed <= 3.16) {
+        const gK = (elapsed - 2.32) / 0.84;
+        const bell = Math.sin(gK * Math.PI);
+        drawFourPointStar(
+          ctx,
+          glintAnchorsRef.current.kX,
+          glintAnchorsRef.current.kY,
+          38 * bell,
+          4.4 * bell,
+          -0.12 + gK * 0.45,
+          bell,
+          '#FF2E93',
+        );
+      }
+    };
+
+    const loop = (now: number) => {
+      drawFrame(now);
+      rafId = window.requestAnimationFrame(loop);
+    };
+
+    drawFrame(performance.now());
+    rafId = window.requestAnimationFrame(loop);
 
     return () => {
       window.cancelAnimationFrame(rafId);
-      window.clearTimeout(tSettle);
-      window.clearTimeout(tSlide);
-      window.clearTimeout(tLine2);
-      window.clearTimeout(tWarm);
-      window.clearTimeout(tFadeCluster);
-      window.clearTimeout(tExitBackdrop);
-      window.clearTimeout(tDone);
+      window.removeEventListener('resize', resize);
     };
-  }, [finishSplash]);
+  }, []);
 
-  const isPopPhase = step === 'popInit' || step === 'popPeak' || step === 'popSettle';
-  const isSlid = !isPopPhase;
-  const showLine2 = step === 'line2' || step === 'fadeCluster' || step === 'exitBackdrop';
-  const isClusterFading = step === 'fadeCluster' || step === 'exitBackdrop';
-  const isBackdropExiting = step === 'exitBackdrop';
+  // Kich ban GSAP Timeline chinh (~4.55s) voi cleanup gsap.context + tl.kill()
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      onDissolveRef.current?.();
+      const timer = window.setTimeout(finishSplash, 380);
+      return () => window.clearTimeout(timer);
+    }
 
-  const iconScale =
-    step === 'popInit' ? 0.15 : step === 'popPeak' ? 1.06 : 1;
-  const iconOpacity = step === 'popInit' ? 0 : 1;
-  const scaleDuration =
-    step === 'popPeak' ? 0.23 : step === 'popSettle' ? 0.12 : 0;
+    const ctx = gsap.context(() => {
+      const letters = letterRefs.current.filter(Boolean) as HTMLSpanElement[];
+      const sweeps = sweepRefs.current.filter(Boolean) as HTMLSpanElement[];
+      const blobs = [
+        blobCyanRef.current,
+        blobVioletRef.current,
+        blobMagentaRef.current,
+      ].filter(Boolean) as HTMLDivElement[];
+
+      // Trang thai khoi tao ngay frame dau tien
+      gsap.set(blobs, { scale: 0.25, opacity: 0.14 });
+      gsap.set(letters, {
+        y: 60,
+        scale: 0.4,
+        rotateX: -65,
+        opacity: 0,
+        filter: 'blur(18px)',
+        transformOrigin: '50% 60%',
+      });
+      gsap.set(sweeps, {
+        backgroundPosition: '165% 0%',
+        opacity: 0,
+      });
+      if (lettersWrapRef.current) {
+        gsap.set(lettersWrapRef.current, { gap: '0.12em' });
+      }
+      if (dividerRef.current) {
+        gsap.set(dividerRef.current, { scaleX: 0, opacity: 0 });
+      }
+      if (subtitleRef.current) {
+        gsap.set(subtitleRef.current, { y: 12, opacity: 0 });
+      }
+
+      // Chuyen dong troi mem mai lien tuc cho cac khoi Aurora
+      if (blobCyanRef.current) {
+        gsap.to(blobCyanRef.current, {
+          x: 46,
+          y: -34,
+          duration: 3.4,
+          repeat: -1,
+          yoyo: true,
+          ease: 'sine.inOut',
+        });
+      }
+      if (blobVioletRef.current) {
+        gsap.to(blobVioletRef.current, {
+          x: -42,
+          y: 28,
+          duration: 3.9,
+          repeat: -1,
+          yoyo: true,
+          ease: 'sine.inOut',
+        });
+      }
+      if (blobMagentaRef.current) {
+        gsap.to(blobMagentaRef.current, {
+          x: 32,
+          y: 38,
+          duration: 3.1,
+          repeat: -1,
+          yoyo: true,
+          ease: 'sine.inOut',
+        });
+      }
+
+      const maskProxy = { split: 0 };
+      const tl = gsap.timeline();
+      timelineRef.current = tl;
+
+      // 1. 0.00s - 0.55s: Quang sang Aurora no bung theo cu va cham tia sang o tam
+      tl.to(
+        blobs,
+        {
+          scale: 1,
+          opacity: 0.92,
+          duration: 0.72,
+          stagger: 0.06,
+          ease: 'expo.out',
+        },
+        0.34,
+      );
+
+      // 2. 0.45s - 1.45s: Chu P - E - E - K bat nay da tang + Chromatic Aberration 140ms
+      letters.forEach((letterEl, i) => {
+        const startAt = 0.45 + i * 0.08;
+        tl.to(
+          letterEl,
+          {
+            y: 0,
+            scale: 1,
+            rotateX: 0,
+            opacity: 1,
+            filter: 'blur(0px)',
+            duration: 0.52,
+            ease: 'back.out(1.6)',
+          },
+          startAt,
+        );
+
+        // Chromatic Aberration ngay khi ky tu cham diem dung trong 140ms roi giat ve trang tinh
+        tl.to(
+          letterEl,
+          {
+            textShadow:
+              '-6px 0 0 rgba(0,240,255,0.92), 6px 0 0 rgba(255,46,147,0.92)',
+            duration: 0.05,
+            ease: 'power2.out',
+          },
+          startAt + 0.34,
+        ).to(
+          letterEl,
+          {
+            textShadow: '0 0 26px rgba(255,255,255,0.24)',
+            duration: 0.09,
+            ease: 'power2.inOut',
+          },
+          startAt + 0.39,
+        );
+      });
+
+      // Vet sang cheo Specular Sweep lan 1 lướt qua P E E K
+      tl.to(
+        sweeps,
+        {
+          opacity: 1,
+          duration: 0.08,
+          stagger: 0.05,
+        },
+        0.92,
+      )
+        .to(
+          sweeps,
+          {
+            backgroundPosition: '-75% 0%',
+            duration: 0.52,
+            stagger: 0.05,
+            ease: 'expo.out',
+          },
+          0.92,
+        )
+        .to(
+          sweeps,
+          {
+            opacity: 0,
+            duration: 0.14,
+          },
+          1.34,
+        );
+
+      // 3. 1.45s - 3.90s: Giu chu PEEK toa sang lau + gian chu muot 0.12em -> 0.24em trong 2.2s
+      if (lettersWrapRef.current) {
+        tl.to(
+          lettersWrapRef.current,
+          {
+            gap: '0.24em',
+            duration: 2.2,
+            ease: 'power1.inOut',
+          },
+          1.45,
+        );
+      }
+
+      // Moc 1.65s: Duong line gradient Cyan -> Magenta mo tu giua & phu de manh
+      if (dividerRef.current) {
+        tl.to(
+          dividerRef.current,
+          {
+            scaleX: 1,
+            opacity: 1,
+            duration: 0.55,
+            ease: 'expo.out',
+          },
+          1.65,
+        );
+      }
+      if (subtitleRef.current) {
+        tl.to(
+          subtitleRef.current,
+          {
+            y: 0,
+            opacity: 0.75,
+            duration: 0.55,
+            ease: 'expo.out',
+          },
+          1.72,
+        );
+      }
+
+      // Moc 2.35s: Specular Light Sweep lan 2 dong bo cung sao 4 canh tren chu K
+      tl.set(sweeps, { backgroundPosition: '165% 0%' }, 2.32)
+        .to(
+          sweeps,
+          {
+            opacity: 1,
+            duration: 0.08,
+            stagger: 0.05,
+          },
+          2.35,
+        )
+        .to(
+          sweeps,
+          {
+            backgroundPosition: '-75% 0%',
+            duration: 0.62,
+            stagger: 0.05,
+            ease: 'expo.out',
+          },
+          2.35,
+        )
+        .to(
+          sweeps,
+          {
+            opacity: 0,
+            duration: 0.16,
+          },
+          2.84,
+        );
+
+      // Mount san IntroShowcase/App phia duoi truoc khi tach man
+      tl.call(() => {
+        onDissolveRef.current?.();
+      }, undefined, 3.82);
+
+      // 4. 3.90s - 4.55s: Chu phong tien ve camera + Curtain Split 2 nua mo lo app
+      if (titleGroupRef.current) {
+        tl.to(
+          titleGroupRef.current,
+          {
+            scale: 1.15,
+            opacity: 0,
+            filter: 'blur(10px)',
+            duration: 0.52,
+            ease: 'power4.inOut',
+          },
+          3.9,
+        );
+      }
+
+      tl.to(
+        maskProxy,
+        {
+          split: 52,
+          duration: 0.62,
+          ease: 'power4.inOut',
+          onUpdate: () => applyCurtainMask(maskProxy.split),
+        },
+        3.94,
+      );
+
+      tl.call(() => {
+        finishSplash();
+      }, undefined, 4.56);
+    }, rootRef);
+
+    return () => {
+      timelineRef.current?.kill();
+      timelineRef.current = null;
+      ctx.revert();
+    };
+  }, [applyCurtainMask, finishSplash]);
 
   return (
-    <motion.div
+    <div
+      ref={rootRef}
       role="presentation"
       aria-label="Màn hình khởi động Peek"
-      initial={{ opacity: 1 }}
-      animate={{ opacity: isBackdropExiting ? 0 : 1 }}
-      transition={{ duration: 0.14, ease: EASE_RIOT }}
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-[#020617] select-none pointer-events-none"
+      onClick={triggerFastExit}
+      className="fixed inset-0 z-50 cursor-pointer overflow-hidden select-none"
     >
-      {/* Lop nen da sac Xanh duong - Tim - Hong dong bo voi PEEK // SHOWCASE */}
+      {/* Toan bo san khau Splash duoc mask tach doi Curtain Split o cuoi timeline */}
       <div
-        className="absolute inset-0"
-        style={{
-          background: `radial-gradient(circle at 18% 22%, ${theme.primaryHex}42 0%, transparent 54%), radial-gradient(circle at 52% 48%, ${theme.secondaryHex}36 0%, transparent 56%), radial-gradient(circle at 84% 78%, ${theme.tertiaryHex}3e 0%, transparent 56%), linear-gradient(135deg, #06142e 0%, #141032 48%, #210b2c 100%)`,
-        }}
-      />
-
-      {/* Cum trung tam duy nhat: [Icon trang thuan] + [PEEK / CLIENT] */}
-      <motion.div
-        initial={{ opacity: 1 }}
-        animate={{ opacity: isClusterFading ? 0 : 1 }}
-        transition={{ duration: 0.2, ease: EASE_RIOT }}
-        style={{ filter: 'drop-shadow(0 8px 24px rgba(0, 0, 0, 0.28))' }}
-        className="relative z-10 px-6"
+        ref={stageCurtainRef}
+        className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[#04060F]"
       >
-        <div ref={rowRef} className="flex items-center gap-3.5 sm:gap-5">
-          {/* Cot trai: Icon SVG logo Peek mau trang thuan */}
-          <motion.div
-            animate={{
-              x: isSlid ? 0 : centerShiftX,
-              scale: iconScale,
-              opacity: iconOpacity,
-            }}
-            transition={{
-              x: { duration: isPopPhase ? 0 : 0.3, ease: EASE_RIOT },
-              scale: { duration: scaleDuration, ease: EASE_RIOT },
-              opacity: { duration: step === 'popPeak' ? 0.2 : 0, ease: EASE_RIOT },
-            }}
-            className="relative z-20 shrink-0"
-          >
-            <svg
-              viewBox="0 0 64 64"
-              className="h-[68px] w-[68px] sm:h-[84px] sm:w-[84px]"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                fillRule="evenodd"
-                clipRule="evenodd"
-                d="M14 6H48L58 16V44L44 58H16L6 48V16L14 6ZM32 17C22.4 17 15.2 24.4 13.4 32C15.2 39.6 22.4 47 32 47C41.6 47 48.8 39.6 50.6 32C48.8 24.4 41.6 17 32 17ZM32 23.5L40.5 32L32 40.5L23.5 32L32 23.5Z"
-                fill="#FFFFFF"
-              />
-            </svg>
-          </motion.div>
-
-          {/* Cot phai: Ten thuong hieu 2 dong xep khit, can trai */}
+        {/* Cac khoi cau sang long Iridescent Aurora Blobs */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <div
-            ref={textColRef}
-            className="flex flex-col items-start justify-center gap-[3px] text-left"
-          >
-            {/* Dong 1: PEEK chui ra tu sau lung Logo */}
-            <div className="overflow-hidden">
-              <motion.span
-                initial={{ x: -24, opacity: 0 }}
-                animate={isSlid ? { x: 0, opacity: 1 } : { x: -24, opacity: 0 }}
-                transition={{ duration: 0.3, ease: EASE_RIOT }}
-                className="block font-riot text-[38px] sm:text-[48px] font-black uppercase leading-[0.86] tracking-[0.04em] text-[#FFFFFF]"
-              >
-                PEEK
-              </motion.span>
-            </div>
-
-            {/* Dong 2: CLIENT truot tu tren xuong duoi PEEK */}
-            <div className="overflow-hidden">
-              <motion.span
-                initial={{ y: -12, opacity: 0 }}
-                animate={showLine2 ? { y: 0, opacity: 1 } : { y: -12, opacity: 0 }}
-                transition={{ duration: 0.25, ease: EASE_RIOT }}
-                className="block font-riot text-[38px] sm:text-[48px] font-black uppercase leading-[0.86] tracking-[0.04em] text-[#FFFFFF]"
-              >
-                CLIENT
-              </motion.span>
-            </div>
-          </div>
+            ref={blobCyanRef}
+            className="absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-[72%] -translate-y-[58%] rounded-full blur-[110px]"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(0,240,255,0.42) 0%, rgba(59,130,246,0.28) 52%, transparent 76%)',
+            }}
+          />
+          <div
+            ref={blobVioletRef}
+            className="absolute left-1/2 top-1/2 h-[460px] w-[460px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[125px]"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(168,85,247,0.38) 0%, rgba(59,130,246,0.24) 55%, transparent 78%)',
+            }}
+          />
+          <div
+            ref={blobMagentaRef}
+            className="absolute left-1/2 top-1/2 h-[400px] w-[400px] -translate-x-[22%] -translate-y-[38%] rounded-full blur-[110px]"
+            style={{
+              background:
+                'radial-gradient(circle, rgba(255,46,147,0.38) 0%, rgba(168,85,247,0.22) 55%, transparent 76%)',
+            }}
+          />
         </div>
-      </motion.div>
-    </motion.div>
+
+        {/* Canvas 2D 60fps: Tia sang uon cong + Shockwave + Bokeh + Lens Glint */}
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        />
+
+        {/* Khoi chu trung tam P - E - E - K + Line + Phu de manh */}
+        <div
+          ref={titleGroupRef}
+          className="relative z-10 flex flex-col items-center px-6"
+          style={{ perspective: '900px' }}
+        >
+          <div
+            ref={lettersWrapRef}
+            className="flex items-center justify-center"
+            style={{
+              fontSize: 'clamp(4.5rem, 11vw, 9rem)',
+              gap: '0.12em',
+              transformStyle: 'preserve-3d',
+            }}
+          >
+            {LETTERS.map((char, idx) => (
+              <span
+                key={`${char}-${idx}`}
+                ref={(el) => {
+                  letterRefs.current[idx] = el;
+                }}
+                className="relative inline-block font-syne font-extrabold uppercase leading-none text-[#FFFFFF]"
+              >
+                {char}
+                <span
+                  aria-hidden="true"
+                  ref={(el) => {
+                    sweepRefs.current[idx] = el;
+                  }}
+                  className="pointer-events-none absolute inset-0 select-none bg-clip-text text-transparent"
+                  style={{
+                    backgroundImage:
+                      'linear-gradient(112deg, transparent 18%, #00F0FF 36%, #FFFFFF 49%, #A855F7 59%, #FF2E93 70%, transparent 84%)',
+                    backgroundSize: '260% 100%',
+                  }}
+                >
+                  {char}
+                </span>
+              </span>
+            ))}
+          </div>
+
+          <div
+            ref={dividerRef}
+            className="mt-5 h-[1px] w-[min(340px,72vw)] origin-center"
+            style={{
+              background:
+                'linear-gradient(90deg, transparent 0%, #00F0FF 28%, #A855F7 52%, #FF2E93 76%, transparent 100%)',
+              boxShadow: '0 0 12px rgba(0, 240, 255, 0.45)',
+            }}
+          />
+
+          <p
+            ref={subtitleRef}
+            className="mt-3.5 font-sans text-[10px] sm:text-xs font-light uppercase tracking-[0.35em] text-white/75 pl-[0.35em] text-center"
+          >
+            REALTIME WEBGL EXPERIENCE
+          </p>
+        </div>
+      </div>
+    </div>
   );
 };
 

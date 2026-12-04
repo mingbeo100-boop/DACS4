@@ -94,11 +94,11 @@ export const App: React.FC = () => {
       <TooltipProvider delayDuration={220}>
         {shouldRenderMainStage ? (
           introOpen && !token ? (
-            <Suspense fallback={<div className="h-screen w-screen bg-[#020617]" />}>
+            <Suspense fallback={<div className="h-screen w-screen bg-[#04060F]" />}>
               <IntroShowcase onComplete={handleCompleteIntro} />
             </Suspense>
           ) : introOpen && token ? (
-            <Suspense fallback={<div className="h-screen w-screen bg-[#020617]" />}>
+            <Suspense fallback={<div className="h-screen w-screen bg-[#04060F]" />}>
               <IntroShowcase onComplete={handleCompleteIntro} />
             </Suspense>
           ) : token ? (
@@ -107,7 +107,7 @@ export const App: React.FC = () => {
             <AuthScreen />
           )
         ) : (
-          <div className="h-screen w-screen bg-[#020617]" />
+          <div className="h-screen w-screen bg-[#04060F]" />
         )}
 
         {openingSplash ? (

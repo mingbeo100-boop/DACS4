@@ -9,7 +9,7 @@ const config: Config = {
       fontFamily: {
         sans: ['"Be Vietnam Pro"', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
         display: ['"Plus Jakarta Sans"', '"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
-        riot: ['"Montserrat"', '"Barlow Condensed"', '"Plus Jakarta Sans"', 'sans-serif'],
+        syne: ['"Syne"', '"Space Grotesk"', '"Plus Jakarta Sans"', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'monospace'],
       },
       colors: {
