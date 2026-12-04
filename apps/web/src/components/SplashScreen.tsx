@@ -203,6 +203,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           0,
         );
       }
+      // Gui tin hieu splash-complete som ~200ms trong luc fade-out de noi lien nhip mo mainWindow
+      exitTl.call(finishSplash, undefined, 0.14);
       timelineRef.current = exitTl;
       return;
     }
@@ -583,7 +585,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         transformOrigin: '50% 60%',
       });
       gsap.set(sweeps, {
-        backgroundPosition: '165% 0%',
+        backgroundPosition: '100% 0%',
         opacity: 0,
       });
       if (lettersWrapRef.current) {
@@ -646,7 +648,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       );
 
       const settledShadow = transparent
-        ? '0 6px 24px rgba(4,6,15,0.92), 0 2px 8px rgba(0,0,0,0.85)'
+        ? '0 2px 8px rgba(4,6,15,0.24), 0 0 18px rgba(103,232,249,0.26), 0 0 30px rgba(244,114,182,0.16)'
         : '0 0 26px rgba(255,255,255,0.24)';
 
       // 2. 0.85s - 2.35s: Chu P - E - E - K troi len cham rai va mem muot
@@ -687,12 +689,12 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         );
       });
 
-      // Vet sang cheo Specular Sweep lan 1 luot muot qua P E E K
+      // Vet sang cheo Specular Sweep lan 1: nen trang sang #FFFFFF + tia Cyan/Pink khong bao gio toi
       tl.to(
         sweeps,
         {
           opacity: 1,
-          duration: 0.14,
+          duration: 0.12,
           stagger: 0.08,
         },
         1.55,
@@ -700,7 +702,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         .to(
           sweeps,
           {
-            backgroundPosition: '-75% 0%',
+            backgroundPosition: '0% 0%',
             duration: 1.05,
             stagger: 0.08,
             ease: 'power2.inOut',
@@ -711,7 +713,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           sweeps,
           {
             opacity: 0,
-            duration: 0.25,
+            duration: 0.24,
           },
           2.45,
         );
@@ -747,7 +749,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           subtitleRef.current,
           {
             y: 0,
-            opacity: 0.85,
+            opacity: 1,
             duration: 0.9,
             ease: 'power3.out',
           },
@@ -756,12 +758,12 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       }
 
       // Moc 3.55s: Specular Light Sweep lan 2 cham muot dong bo sao 4 canh chu K
-      tl.set(sweeps, { backgroundPosition: '165% 0%' }, 3.5)
+      tl.set(sweeps, { backgroundPosition: '100% 0%' }, 3.5)
         .to(
           sweeps,
           {
             opacity: 1,
-            duration: 0.14,
+            duration: 0.12,
             stagger: 0.08,
           },
           3.55,
@@ -769,7 +771,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         .to(
           sweeps,
           {
-            backgroundPosition: '-75% 0%',
+            backgroundPosition: '0% 0%',
             duration: 1.15,
             stagger: 0.08,
             ease: 'power2.inOut',
@@ -780,7 +782,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           sweeps,
           {
             opacity: 0,
-            duration: 0.28,
+            duration: 0.24,
           },
           4.5,
         );
@@ -811,15 +813,16 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
             canvasRef.current,
             {
               opacity: 0,
-              duration: 0.8,
+              duration: 0.78,
               ease: 'power2.inOut',
             },
             5.5,
           );
         }
+        // Phat tin hieu splash-complete som ~250ms khi chu PEEK dang fade-out de noi lien nhip mo App
         tl.call(() => {
           finishSplash();
-        }, undefined, 6.38);
+        }, undefined, 5.88);
       } else {
         tl.to(
           maskProxy,
@@ -897,15 +900,12 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           className="pointer-events-none absolute inset-0 h-full w-full"
         />
 
-        {/* Khoi chu trung tam P - E - E - K + Line + Phu de manh */}
+        {/* Khoi chu trung tam P - E - E - K + Line + Phu de manh (mac dinh opacity-0 tranh FOUC) */}
         <div
           ref={titleGroupRef}
           className="relative z-10 flex flex-col items-center px-6"
           style={{
             perspective: '900px',
-            filter: transparent
-              ? 'drop-shadow(0 8px 24px rgba(4, 6, 15, 0.9)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85))'
-              : undefined,
           }}
         >
           <div
@@ -925,7 +925,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                 ref={(el) => {
                   letterRefs.current[idx] = el;
                 }}
-                className="relative inline-block font-syne font-extrabold uppercase leading-none text-[#FFFFFF]"
+                style={{ opacity: 0, willChange: 'transform, opacity, filter' }}
+                className="relative inline-block font-syne font-extrabold uppercase leading-none text-[#FFFFFF] opacity-0"
               >
                 {char}
                 <span
@@ -933,11 +934,15 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                   ref={(el) => {
                     sweepRefs.current[idx] = el;
                   }}
-                  className="pointer-events-none absolute inset-0 select-none bg-clip-text text-transparent"
+                  className="pointer-events-none absolute inset-0 select-none bg-clip-text text-transparent opacity-0"
                   style={{
+                    opacity: 0,
+                    textShadow: 'none',
                     backgroundImage:
-                      'linear-gradient(112deg, transparent 18%, #00F0FF 36%, #FFFFFF 49%, #A855F7 59%, #FF2E93 70%, transparent 84%)',
-                    backgroundSize: '260% 100%',
+                      'linear-gradient(110deg, #FFFFFF 0%, #FFFFFF 38%, #67E8F9 48%, #FFFFFF 52%, #F472B6 58%, #FFFFFF 68%, #FFFFFF 100%)',
+                    backgroundSize: '250% 100%',
+                    backgroundPosition: '100% 0%',
+                    WebkitBackgroundClip: 'text',
                   }}
                 >
                   {char}
@@ -948,8 +953,9 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
           <div
             ref={dividerRef}
-            className="mt-5 h-[1px] w-[min(340px,72vw)] origin-center"
+            className="mt-5 h-[1px] w-[min(340px,72vw)] origin-center opacity-0"
             style={{
+              opacity: 0,
               background:
                 'linear-gradient(90deg, transparent 0%, #00F0FF 28%, #A855F7 52%, #FF2E93 76%, transparent 100%)',
               boxShadow: '0 0 12px rgba(0, 240, 255, 0.45)',
@@ -958,14 +964,11 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
           <p
             ref={subtitleRef}
-            className={`mt-3.5 font-sans text-[10px] sm:text-xs font-light uppercase tracking-[0.35em] pl-[0.35em] text-center ${
-              transparent ? 'text-white/95 font-normal' : 'text-white/75'
-            }`}
-            style={
-              transparent
-                ? { textShadow: '0 2px 10px rgba(0, 0, 0, 0.92)' }
-                : undefined
-            }
+            className="mt-3.5 font-sans text-[10px] sm:text-xs font-semibold uppercase tracking-[0.35em] pl-[0.35em] text-center text-[#FFFFFF] opacity-0"
+            style={{
+              opacity: 0,
+              textShadow: '0 2px 12px rgba(0, 0, 0, 0.85)',
+            }}
           >
             REALTIME WEBGL EXPERIENCE
           </p>
