@@ -369,11 +369,11 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       const cx = width * 0.5;
       const cy = height * 0.5;
 
-      // 1. Tia sang hoi tu ngay o frame dau tien (0.00s - 0.44s)
-      if (elapsed < 0.52) {
-        const moveP = Math.min(1, 0.08 + elapsed / 0.39);
-        const eased = 1 - Math.pow(1 - moveP, 3);
-        const streakFade = elapsed > 0.41 ? Math.max(0, 1 - (elapsed - 0.41) / 0.11) : 1;
+      // 1. Tia sang hoi tu cham rai, mem muot tu frame dau tien (0.00s - 1.10s)
+      if (elapsed < 1.15) {
+        const moveP = Math.min(1, 0.05 + elapsed / 0.92);
+        const eased = 1 - Math.pow(1 - moveP, 2.5);
+        const streakFade = elapsed > 0.92 ? Math.max(0, 1 - (elapsed - 0.92) / 0.23) : 1;
         if (streakFade > 0.01) {
           ctx.save();
           ctx.globalAlpha = streakFade;
@@ -383,24 +383,24 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         }
       }
 
-      // 2. Cu loe va cham + vong song xung kich manh (0.40s - 1.05s)
-      if (elapsed >= 0.40) {
+      // 2. Cu loe va cham + vong song xung kich lan toa em (0.90s - 2.10s)
+      if (elapsed >= 0.90) {
         if (!burstTriggered) {
           burstTriggered = true;
           particles.forEach((p) => {
-            p.x = cx + (Math.random() - 0.5) * 14;
-            p.y = cy + (Math.random() - 0.5) * 14;
+            p.x = cx + (Math.random() - 0.5) * 18;
+            p.y = cy + (Math.random() - 0.5) * 18;
           });
         }
 
-        const impactAge = elapsed - 0.40;
-        if (impactAge < 0.65) {
-          const ringP = Math.min(1, impactAge / 0.65);
-          const ringEase = 1 - Math.pow(1 - ringP, 4);
+        const impactAge = elapsed - 0.90;
+        if (impactAge < 1.15) {
+          const ringP = Math.min(1, impactAge / 1.15);
+          const ringEase = 1 - Math.pow(1 - ringP, 3.4);
           const maxR = Math.min(width, height) * (transparent ? 0.4 : 0.68);
 
           // Loe sang trung tam
-          const flashAlpha = Math.max(0, 1 - impactAge / 0.42);
+          const flashAlpha = Math.max(0, 1 - impactAge / 0.72);
           if (flashAlpha > 0.01) {
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
@@ -452,8 +452,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         const pyShift = pointerOffsetRef.current.y;
 
         particles.forEach((p) => {
-          // Giam toc nhanh sau vu no thanh dong troi lo lung mem mai
-          const damping = Math.exp(-3.4 * dt);
+          // Giam toc cham mem thanh dong hat bay lo lung em ai
+          const damping = Math.exp(-2.3 * dt);
           p.vx *= damping;
           p.vy *= damping;
           p.x += (p.vx + p.driftX) * dt;
@@ -507,9 +507,9 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       // 4. Ngoi sao 4 canh (Anime Lens Glint) bam theo vi tri chu P va K
       updateGlintAnchors();
 
-      // Glint nhe o goc chu P ngay nhip dap chu (~0.62s - 1.18s)
-      if (elapsed >= 0.62 && elapsed <= 1.18) {
-        const gP = (elapsed - 0.62) / 0.56;
+      // Glint nhe o goc chu P ngay nhip dap chu (~1.25s - 2.25s)
+      if (elapsed >= 1.25 && elapsed <= 2.25) {
+        const gP = (elapsed - 1.25) / 1.0;
         const bell = Math.sin(gP * Math.PI);
         drawFourPointStar(
           ctx,
@@ -523,9 +523,9 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         );
       }
 
-      // Glint cao trao sac net o goc tren ben phai chu K tai moc 2.35s
-      if (elapsed >= 2.32 && elapsed <= 3.16) {
-        const gK = (elapsed - 2.32) / 0.84;
+      // Glint cao trao sac net o goc tren ben phai chu K tai moc 3.55s - 4.95s
+      if (elapsed >= 3.55 && elapsed <= 4.95) {
+        const gK = (elapsed - 3.55) / 1.4;
         const bell = Math.sin(gK * Math.PI);
         drawFourPointStar(
           ctx,
@@ -632,26 +632,26 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       const tl = gsap.timeline();
       timelineRef.current = tl;
 
-      // 1. 0.00s - 0.55s: Quang sang Aurora no bung theo cu va cham tia sang o tam
+      // 1. 0.00s - 1.10s: Quang sang Aurora no bung mem mai
       tl.to(
         blobs,
         {
           scale: 1,
           opacity: 0.92,
-          duration: 0.72,
-          stagger: 0.06,
+          duration: 1.25,
+          stagger: 0.1,
           ease: 'expo.out',
         },
-        0.34,
+        0.78,
       );
 
       const settledShadow = transparent
         ? '0 6px 24px rgba(4,6,15,0.92), 0 2px 8px rgba(0,0,0,0.85)'
         : '0 0 26px rgba(255,255,255,0.24)';
 
-      // 2. 0.45s - 1.45s: Chu P - E - E - K bat nay da tang + Chromatic Aberration 140ms
+      // 2. 0.85s - 2.35s: Chu P - E - E - K troi len cham rai va mem muot
       letters.forEach((letterEl, i) => {
-        const startAt = 0.45 + i * 0.08;
+        const startAt = 0.85 + i * 0.14;
         tl.to(
           letterEl,
           {
@@ -660,86 +660,86 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
             rotateX: 0,
             opacity: 1,
             filter: 'blur(0px)',
-            duration: 0.52,
-            ease: 'back.out(1.6)',
+            duration: 0.92,
+            ease: 'power3.out',
           },
           startAt,
         );
 
-        // Chromatic Aberration ngay khi ky tu cham diem dung trong 140ms roi giat ve trang tinh
+        // Chromatic Aberration mem trong 240ms roi khoa sac ve trang tinh
         tl.to(
           letterEl,
           {
             textShadow:
-              '-6px 0 0 rgba(0,240,255,0.92), 6px 0 0 rgba(255,46,147,0.92)',
-            duration: 0.05,
+              '-6px 0 0 rgba(0,240,255,0.88), 6px 0 0 rgba(255,46,147,0.88)',
+            duration: 0.09,
             ease: 'power2.out',
           },
-          startAt + 0.34,
+          startAt + 0.48,
         ).to(
           letterEl,
           {
             textShadow: settledShadow,
-            duration: 0.09,
+            duration: 0.16,
             ease: 'power2.inOut',
           },
-          startAt + 0.39,
+          startAt + 0.57,
         );
       });
 
-      // Vet sang cheo Specular Sweep lan 1 lướt qua P E E K
+      // Vet sang cheo Specular Sweep lan 1 luot muot qua P E E K
       tl.to(
         sweeps,
         {
           opacity: 1,
-          duration: 0.08,
-          stagger: 0.05,
+          duration: 0.14,
+          stagger: 0.08,
         },
-        0.92,
+        1.55,
       )
         .to(
           sweeps,
           {
             backgroundPosition: '-75% 0%',
-            duration: 0.52,
-            stagger: 0.05,
-            ease: 'expo.out',
+            duration: 1.05,
+            stagger: 0.08,
+            ease: 'power2.inOut',
           },
-          0.92,
+          1.55,
         )
         .to(
           sweeps,
           {
             opacity: 0,
-            duration: 0.14,
+            duration: 0.25,
           },
-          1.34,
+          2.45,
         );
 
-      // 3. 1.45s - 3.90s: Giu chu PEEK toa sang lau + gian chu muot 0.12em -> 0.24em trong 2.2s
+      // 3. 2.25s - 5.45s: Giu chu PEEK lau & tho khoang cach chu muot 0.12em -> 0.28em trong 3.0s
       if (lettersWrapRef.current) {
         tl.to(
           lettersWrapRef.current,
           {
-            gap: '0.24em',
-            duration: 2.2,
-            ease: 'power1.inOut',
+            gap: '0.28em',
+            duration: 3.0,
+            ease: 'sine.inOut',
           },
-          1.45,
+          2.25,
         );
       }
 
-      // Moc 1.65s: Duong line gradient Cyan -> Magenta mo tu giua & phu de manh
+      // Moc 2.35s: Duong line gradient Cyan -> Magenta mo tu giua & phu de manh
       if (dividerRef.current) {
         tl.to(
           dividerRef.current,
           {
             scaleX: 1,
             opacity: 1,
-            duration: 0.55,
+            duration: 0.95,
             ease: 'expo.out',
           },
-          1.65,
+          2.35,
         );
       }
       if (subtitleRef.current) {
@@ -747,61 +747,61 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           subtitleRef.current,
           {
             y: 0,
-            opacity: 0.75,
-            duration: 0.55,
-            ease: 'expo.out',
+            opacity: 0.85,
+            duration: 0.9,
+            ease: 'power3.out',
           },
-          1.72,
+          2.48,
         );
       }
 
-      // Moc 2.35s: Specular Light Sweep lan 2 dong bo cung sao 4 canh tren chu K
-      tl.set(sweeps, { backgroundPosition: '165% 0%' }, 2.32)
+      // Moc 3.55s: Specular Light Sweep lan 2 cham muot dong bo sao 4 canh chu K
+      tl.set(sweeps, { backgroundPosition: '165% 0%' }, 3.5)
         .to(
           sweeps,
           {
             opacity: 1,
-            duration: 0.08,
-            stagger: 0.05,
+            duration: 0.14,
+            stagger: 0.08,
           },
-          2.35,
+          3.55,
         )
         .to(
           sweeps,
           {
             backgroundPosition: '-75% 0%',
-            duration: 0.62,
-            stagger: 0.05,
-            ease: 'expo.out',
+            duration: 1.15,
+            stagger: 0.08,
+            ease: 'power2.inOut',
           },
-          2.35,
+          3.55,
         )
         .to(
           sweeps,
           {
             opacity: 0,
-            duration: 0.16,
+            duration: 0.28,
           },
-          2.84,
+          4.5,
         );
 
-      // Mount san IntroShowcase/App phia duoi truoc khi tach man
+      // Mount san IntroShowcase/App phia duoi
       tl.call(() => {
         onDissolveRef.current?.();
-      }, undefined, 3.82);
+      }, undefined, 5.35);
 
-      // 4. 3.90s - 4.55s: Mode transparent thi zoom/fade sach xuong Desktop; mode web thi Curtain Split
+      // 4. 5.45s - 6.40s: Chuyen canh tan mem muot
       if (titleGroupRef.current) {
         tl.to(
           titleGroupRef.current,
           {
-            scale: 1.12,
+            scale: 1.09,
             opacity: 0,
             filter: 'blur(10px)',
-            duration: transparent ? 0.48 : 0.52,
-            ease: 'power4.inOut',
+            duration: transparent ? 0.88 : 0.85,
+            ease: 'power2.inOut',
           },
-          3.9,
+          5.45,
         );
       }
 
@@ -811,30 +811,30 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
             canvasRef.current,
             {
               opacity: 0,
-              duration: 0.42,
+              duration: 0.8,
               ease: 'power2.inOut',
             },
-            3.94,
+            5.5,
           );
         }
         tl.call(() => {
           finishSplash();
-        }, undefined, 4.4);
+        }, undefined, 6.38);
       } else {
         tl.to(
           maskProxy,
           {
             split: 52,
-            duration: 0.62,
-            ease: 'power4.inOut',
+            duration: 0.92,
+            ease: 'power3.inOut',
             onUpdate: () => applyCurtainMask(maskProxy.split),
           },
-          3.94,
+          5.48,
         );
 
         tl.call(() => {
           finishSplash();
-        }, undefined, 4.56);
+        }, undefined, 6.42);
       }
     }, rootRef);
 

@@ -25,7 +25,7 @@ import { AuthHeroBackdrop } from '@/three/SceneStages';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
-const EASE_CINEMATIC: [number, number, number, number] = [0.16, 1, 0.3, 1];
+const EASE_CINEMATIC: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export const AuthScreen: React.FC = () => {
   const setAuth = useAuthStore((s) => s.setAuth);
@@ -109,10 +109,10 @@ export const AuthScreen: React.FC = () => {
           : 'Đăng ký thành công! Kho cá nhân của bạn đã sẵn sàng.',
       );
 
-      // Cho hieu ung dich chuyen khong gian chay muot 320ms truoc khi vao Workspace
+      // Cho hieu ung dich chuyen khong gian chay muot 480ms truoc khi vao Workspace
       window.setTimeout(() => {
         setAuth(res.token, res.user);
-      }, 320);
+      }, 480);
     } catch (err) {
       const msg =
         err instanceof ApiRequestError
@@ -225,9 +225,9 @@ export const AuthScreen: React.FC = () => {
               filter: 'blur(20px)',
             }}
             transition={{
-              duration: 0.56,
+              duration: 0.86,
               ease: EASE_CINEMATIC,
-              layout: { duration: 0.44, ease: EASE_CINEMATIC },
+              layout: { duration: 0.62, ease: EASE_CINEMATIC },
             }}
             style={{ transformStyle: 'preserve-3d' }}
             className="relative z-10 w-full max-w-md overflow-hidden rounded-3xl glass-panel-strong p-7 shadow-2xl"
@@ -237,8 +237,8 @@ export const AuthScreen: React.FC = () => {
               key={portalWaveKey}
               aria-hidden="true"
               initial={{ x: '-130%', opacity: 0 }}
-              animate={{ x: '160%', opacity: [0, 0.7, 0] }}
-              transition={{ duration: 0.75, ease: EASE_CINEMATIC }}
+              animate={{ x: '160%', opacity: [0, 0.72, 0] }}
+              transition={{ duration: 1.05, ease: EASE_CINEMATIC }}
               className="pointer-events-none absolute inset-y-0 -left-1/3 w-2/3 -skew-x-12"
               style={{
                 background:
@@ -265,7 +265,7 @@ export const AuthScreen: React.FC = () => {
                   rotate: isRegister ? 180 : 0,
                   scale: isRegister ? [1, 1.12, 1] : [1, 1.12, 1],
                 }}
-                transition={{ duration: 0.55, ease: EASE_CINEMATIC }}
+                transition={{ duration: 0.78, ease: EASE_CINEMATIC }}
                 className="accent-gradient accent-glow flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white"
               >
                 <Sparkles className="h-6 w-6" />
@@ -361,7 +361,7 @@ export const AuthScreen: React.FC = () => {
                       rotateX: 16,
                       filter: 'blur(10px)',
                     }}
-                    transition={{ duration: 0.42, ease: EASE_CINEMATIC }}
+                    transition={{ duration: 0.58, ease: EASE_CINEMATIC }}
                     style={{ transformOrigin: 'top center' }}
                     className="overflow-hidden"
                   >

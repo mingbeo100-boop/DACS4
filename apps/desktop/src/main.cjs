@@ -355,7 +355,7 @@ function createSplashWindow(resolvedIcon, appOriginPromise, isReplay = false) {
     }
   });
 
-  // Phong ho qua 8.5s khong nhan duoc IPC splash-complete de tranh kẹt an app
+  // Phong ho qua 11s khong nhan duoc IPC splash-complete de tranh ket an app
   splashFallbackTimer = setTimeout(() => {
     if (!splashCompleted) {
       splashCompleted = true;
@@ -365,7 +365,7 @@ function createSplashWindow(resolvedIcon, appOriginPromise, isReplay = false) {
         tryRevealMainWindow();
       }
     }
-  }, 8_500);
+  }, 11_000);
 
   splashWindow.on('closed', () => {
     clearSplashFallbackTimer();
