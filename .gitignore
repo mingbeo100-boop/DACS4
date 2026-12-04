@@ -14,3 +14,4 @@ apps/server/uploads/thumbs/*
 .DS_Store
 Thumbs.db
 *.tsbuildinfo
+apps/desktop/.app-profile/

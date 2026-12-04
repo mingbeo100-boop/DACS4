@@ -1,0 +1,17 @@
+{
+  "name": "@pulsechat/desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Peek Desktop App shell (Electron)",
+  "main": "src/main.cjs",
+  "scripts": {
+    "start": "node src/start-desktop.cjs",
+    "dev": "node src/wait-and-launch.cjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "electron": "^35.7.5",
+    "typescript": "^5.6.3"
+  }
+}

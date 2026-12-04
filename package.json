@@ -5,12 +5,15 @@
   "workspaces": [
     "packages/shared",
     "apps/server",
-    "apps/web"
+    "apps/web",
+    "apps/desktop"
   ],
   "scripts": {
     "dev": "concurrently -k -n SERVER,WEB -c cyan,magenta \"npm run dev:server\" \"npm run dev:web\"",
     "dev:server": "npm run dev --workspace=@pulsechat/server",
     "dev:web": "npm run dev --workspace=@pulsechat/web",
+    "desktop": "concurrently -k -s first -n SERVER,WEB,DESKTOP -c cyan,magenta,green \"npm run dev:server\" \"npm run dev:web\" \"npm run dev --workspace=@pulsechat/desktop\"",
+    "desktop:app": "npm run build:web && npm run start --workspace=@pulsechat/desktop",
     "build": "npm run build --workspace=@pulsechat/server && npm run build --workspace=@pulsechat/web",
     "build:web": "npm run build --workspace=@pulsechat/web",
     "db:generate": "npm run db:generate --workspace=@pulsechat/server",
@@ -21,7 +24,8 @@
     "test:e2e": "npm run test:e2e --workspace=@pulsechat/server",
     "typecheck:shared": "npm run typecheck --workspace=@pulsechat/shared",
     "typecheck:server": "npm run typecheck --workspace=@pulsechat/server",
-    "typecheck:web": "npm run typecheck --workspace=@pulsechat/web"
+    "typecheck:web": "npm run typecheck --workspace=@pulsechat/web",
+    "typecheck:desktop": "npm run typecheck --workspace=@pulsechat/desktop"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

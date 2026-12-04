@@ -45,8 +45,9 @@
 
 ```text
 DACS4/
-├── package.json                  # Workspace scripts (dev, build, db:migrate, db:seed, test:server)
+├── package.json                  # Workspace scripts (desktop, dev, build, db:migrate, db:seed, test:server)
 ├── packages/shared/              # DTO, hằng số, Zod schemas & tiện ích tìm kiếm dùng chung
+├── apps/desktop/                 # Electron Desktop App shell (cửa sổ Windows riêng, icon, quyền Media/Screen Share)
 ├── apps/server/                  # Express + Socket.IO + Prisma + Sharp
 │   ├── prisma/
 │   │   ├── schema.prisma         # Database schema + composite indexes
@@ -84,7 +85,9 @@ Mật khẩu chung cho toàn bộ tài khoản mẫu: **`123456`** (có nút **�
 - **Node.js `18+`** (đã kiểm thử ổn định trên Node `v26.14.0` + NPM `11.21.3`)
 
 ### Cách mở nhanh chỉ với 1 cú nhấp đúp (Windows)
-- Vào thư mục `DACS4` và nhấp đúp vào file **`start-peek.bat`** — script tự động nhận đường dẫn Node.js, kiểm tra `.env` / SQLite / seed dữ liệu (nếu chưa có), khởi chạy cả Backend (`:4000`) & Frontend (`:5173`) và tự mở trình duyệt tại `http://localhost:5173`.
+- **Mở dạng App Desktop riêng (khuyên dùng):** Nhấp đúp **`start-peek.bat`** — tự kiểm tra Node.js, `.env`, SQLite, bật Backend + Frontend và mở thẳng cửa sổ phần mềm **Peek Desktop (`Electron`)** độc lập không cần mở tab trình duyệt (khi đóng cửa sổ App sẽ tự tắt sạch server).
+- **Mở trên trình duyệt web:** Nhấp đúp **`start-peek-web.bat`** (hoặc chạy `npm run dev`) để mở `http://localhost:5173`.
+- **Chạy chế độ Desktop độc lập (Production SPA):** `npm run desktop:app`.
 
 ### Các bước chạy thủ công qua Terminal
 1. **Cài đặt dependencies cho toàn bộ workspace** (tại thư mục `DACS4`):

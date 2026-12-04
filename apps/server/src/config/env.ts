@@ -46,7 +46,13 @@ export const env = {
   ...parsed.data,
   UPLOAD_DIR: path.join(serverRoot, 'uploads'),
   THUMBS_DIR: path.join(serverRoot, 'uploads', 'thumbs'),
-  ALLOWED_ORIGINS: parsed.data.CLIENT_ORIGIN.split(',')
-    .map((o) => o.trim())
-    .filter(Boolean),
+  ALLOWED_ORIGINS: Array.from(
+    new Set([
+      ...parsed.data.CLIENT_ORIGIN.split(',')
+        .map((o) => o.trim())
+        .filter(Boolean),
+      `http://localhost:${parsed.data.PORT}`,
+      `http://127.0.0.1:${parsed.data.PORT}`,
+    ]),
+  ),
 };

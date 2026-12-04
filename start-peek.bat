@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title Peek - DACS4 Server & Web
+title Peek Desktop App - DACS4
 cd /d "%~dp0"
 
 set "PATH=C:\Program Files\nodejs;%LOCALAPPDATA%\Programs\nodejs;%PATH%"
@@ -14,12 +14,17 @@ if errorlevel 1 (
 
 if not exist "node_modules" (
     echo [Peek] Dang cai dat thu vien lan dau...
-    call npm.cmd install --no-audit --no-fund
+    call npm.cmd install --foreground-scripts --no-audit --no-fund
     if errorlevel 1 (
         echo [LOI] Cai dat thu vien that bai!
         pause
         exit /b 1
     )
+)
+
+if not exist "node_modules\electron\dist\electron.exe" (
+    echo [Peek] Dang chuan bi trinh chay Peek Desktop...
+    call node "apps\desktop\src\ensure-electron.cjs"
 )
 
 if not exist "apps\server\.env" (
@@ -37,15 +42,19 @@ if not exist "apps\server\prisma\dev.db" (
 
 echo.
 echo ==================================================
-echo   Peek dang khoi dong:
-echo   - Backend:  http://localhost:4000
-echo   - Frontend: http://localhost:5173
-echo   Nhan Ctrl+C hoac dong cua so nay de dung.
+echo   Peek Desktop App dang khoi dong:
+echo   - Cua so App Desktop se tu mo sau vai giay.
+echo   - Dong cua so App Peek (hoac nhan Ctrl+C) de thoat.
 echo ==================================================
 echo.
 
-start "" cmd /c "timeout /t 3 /nobreak >nul && start http://localhost:5173"
-call npm.cmd run dev
+node -e "fetch('http://127.0.0.1:4000/api/v1/health',{signal:AbortSignal.timeout(1000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" >nul 2>nul
+if errorlevel 1 (
+    call npm.cmd run desktop
+) else (
+    echo [Peek] Phat hien may chu dang chay san tai :4000, dang mo cua so Peek Desktop...
+    call npm.cmd run start --workspace=@pulsechat/desktop
+)
 
 if errorlevel 1 (
     echo.
