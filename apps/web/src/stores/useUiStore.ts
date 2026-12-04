@@ -50,7 +50,7 @@ export const useUiStore = create<UiState>((set) => ({
   settingsTab: 'appearance',
   createGroupOpen: false,
   infoDrawerOpen: false,
-  introOpen: false,
+  introOpen: true,
   mobileShowChat: false,
   typingMap: {},
 

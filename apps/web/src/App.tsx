@@ -11,11 +11,12 @@ import { CinematicPeekIntro } from '@/components/auth/CinematicPeekIntro';
 import { AppShell } from '@/components/layout/AppShell';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
-const IntroShowcase = lazy(() =>
+const loadIntroShowcase = () =>
   import('@/components/auth/IntroShowcase').then((m) => ({
     default: m.IntroShowcase,
-  })),
-);
+  }));
+
+const IntroShowcase = lazy(loadIntroShowcase);
 
 export const App: React.FC = () => {
   const token = useAuthStore((s) => s.token);
@@ -24,10 +25,24 @@ export const App: React.FC = () => {
   const accentTheme = useSettingsStore((s) => s.accentTheme);
   const introOpen = useUiStore((s) => s.introOpen);
   const setIntroOpen = useUiStore((s) => s.setIntroOpen);
+
+  // Luon mo bang chu PEEK to giua man hinh, dong thoi preload IntroShowcase ngam
   const [openingSplash, setOpeningSplash] = useState(true);
+  const [revealStage, setRevealStage] = useState(false);
 
   const handleCompleteIntro = useCallback(() => setIntroOpen(false), [setIntroOpen]);
-  const handleFinishOpening = useCallback(() => setOpeningSplash(false), []);
+  const handlePhaseDissolve = useCallback(() => setRevealStage(true), []);
+  const handleFinishOpening = useCallback(() => {
+    setRevealStage(true);
+    setOpeningSplash(false);
+  }, []);
+
+  // Preload san chunk IntroShowcase ngay luc splash PEEK dang hien
+  useEffect(() => {
+    if (!token && introOpen) {
+      void loadIntroShowcase();
+    }
+  }, [introOpen, token]);
 
   // Dong bo class dark/light & data-accent tren <html>
   useEffect(() => {
@@ -51,22 +66,33 @@ export const App: React.FC = () => {
       });
   }, [token, updateUser]);
 
+  const shouldRenderMainStage = !openingSplash || revealStage;
+
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider delayDuration={220}>
-        {introOpen ? (
-          <Suspense fallback={<div className="h-screen w-screen bg-[#05070d]" />}>
-            <IntroShowcase onComplete={handleCompleteIntro} />
-          </Suspense>
-        ) : token ? (
-          <AppShell />
+        {shouldRenderMainStage ? (
+          introOpen && !token ? (
+            <Suspense fallback={<div className="h-screen w-screen bg-[#0A0B10]" />}>
+              <IntroShowcase onComplete={handleCompleteIntro} />
+            </Suspense>
+          ) : introOpen && token ? (
+            <Suspense fallback={<div className="h-screen w-screen bg-[#0A0B10]" />}>
+              <IntroShowcase onComplete={handleCompleteIntro} />
+            </Suspense>
+          ) : token ? (
+            <AppShell />
+          ) : (
+            <AuthScreen />
+          )
         ) : (
-          <AuthScreen />
+          <div className="h-screen w-screen bg-[#0A0B10]" />
         )}
 
-        {openingSplash && !introOpen ? (
+        {openingSplash ? (
           <CinematicPeekIntro
             quickMode={Boolean(token)}
+            onPhaseDissolve={handlePhaseDissolve}
             onFinished={handleFinishOpening}
           />
         ) : null}

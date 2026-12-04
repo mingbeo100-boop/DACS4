@@ -59,7 +59,10 @@ async function servesHtml(url) {
   }
 }
 
-function tryListenPort(port) {
+/**
+ * Thu bind tren host cu the (undefined = wildcard ::/0.0.0.0 giong Node http.Server)
+ */
+function tryListenOnHost(port, host) {
   return new Promise((resolve) => {
     const srv = net.createServer();
     srv.once('error', () => resolve(null));
@@ -68,16 +71,59 @@ function tryListenPort(port) {
       const freePort = addr && typeof addr === 'object' ? addr.port : port;
       srv.close(() => resolve(freePort));
     });
-    srv.listen(port, '127.0.0.1');
+    if (host) {
+      srv.listen(port, host);
+    } else {
+      srv.listen(port);
+    }
   });
+}
+
+/**
+ * Chi coi la cong trong khi ca wildcard (::/0.0.0.0) lan 127.0.0.1 deu bind duoc.
+ * Tren Windows, bind 127.0.0.1 co the van thanh cong du tien trinh khac dang giu [::]:port.
+ */
+async function tryListenPort(port) {
+  const wildcardPort = await tryListenOnHost(port, undefined);
+  if (!wildcardPort) return null;
+  const loopbackPort = await tryListenOnHost(wildcardPort, '127.0.0.1');
+  if (!loopbackPort) return null;
+  return loopbackPort;
 }
 
 async function resolveFreeDesktopPort() {
   const preferred = await tryListenPort(DEFAULT_PORT);
   if (preferred) return preferred;
-  const ephemeral = await tryListenPort(0);
-  if (ephemeral) return ephemeral;
+  for (let i = 0; i < 6; i += 1) {
+    const ephemeral = await tryListenPort(0);
+    if (ephemeral) return ephemeral;
+  }
   throw new Error('Không tìm được cổng localhost trống cho máy chủ Peek Desktop');
+}
+
+/**
+ * Cho backend do Peek tu khoi chay phan hoi ca /api/v1/health lan trang HTML giao dien.
+ */
+async function waitForOwnedBackend(proc, targetOrigin, errMessage) {
+  const healthUrl = `${targetOrigin}/api/v1/health`;
+  let exited = false;
+  let exitCode = null;
+  proc.once('exit', (code) => {
+    exited = true;
+    exitCode = code;
+  });
+
+  const deadline = Date.now() + 25_000;
+  while (Date.now() < deadline) {
+    if (exited) {
+      throw new Error(`${errMessage} (mã thoát ${String(exitCode)})`);
+    }
+    if ((await isUrlReachable(healthUrl)) && (await servesHtml(targetOrigin))) {
+      return targetOrigin;
+    }
+    await new Promise((r) => setTimeout(r, 80));
+  }
+  throw new Error(errMessage);
 }
 
 function initPackagedUserData(runtimeDir) {
@@ -109,7 +155,6 @@ async function startPackagedBackend() {
 
   const targetPort = await resolveFreeDesktopPort();
   const targetOrigin = `http://127.0.0.1:${targetPort}`;
-  const healthUrl = `${targetOrigin}/api/v1/health`;
 
   /** @type {NodeJS.ProcessEnv} */
   const serverEnv = {
@@ -133,14 +178,11 @@ async function startPackagedBackend() {
     windowsHide: true,
   });
 
-  const deadline = Date.now() + 25_000;
-  while (Date.now() < deadline) {
-    if (await isUrlReachable(healthUrl)) {
-      return targetOrigin;
-    }
-    await new Promise((r) => setTimeout(r, 300));
-  }
-  throw new Error(`Không thể khởi động máy chủ Peek trên cổng ${targetPort}`);
+  return waitForOwnedBackend(
+    ownedServerProc,
+    targetOrigin,
+    `Không thể khởi động máy chủ Peek trên cổng ${targetPort}`,
+  );
 }
 
 async function ensureBackendRunning() {
@@ -162,7 +204,6 @@ async function ensureBackendRunning() {
 
   const targetPort = await resolveFreeDesktopPort();
   const targetOrigin = `http://127.0.0.1:${targetPort}`;
-  const healthUrl = `${targetOrigin}/api/v1/health`;
 
   const tsxBin = path.join(
     REPO_ROOT,
@@ -185,14 +226,11 @@ async function ensureBackendRunning() {
     shell: process.platform === 'win32',
   });
 
-  const deadline = Date.now() + 25_000;
-  while (Date.now() < deadline) {
-    if (await isUrlReachable(healthUrl)) {
-      return targetOrigin;
-    }
-    await new Promise((r) => setTimeout(r, 350));
-  }
-  throw new Error(`Không thể khởi động máy chủ Peek Desktop trên cổng ${targetPort}`);
+  return waitForOwnedBackend(
+    ownedServerProc,
+    targetOrigin,
+    `Không thể khởi động máy chủ Peek Desktop trên cổng ${targetPort}`,
+  );
 }
 
 function killOwnedServer() {
@@ -242,7 +280,7 @@ function configurePermissions() {
 
 const SPLASH_DATA_URL =
   'data:text/html;charset=utf-8,' +
-  encodeURIComponent(`<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#05070d;display:flex;align-items:center;justify-content:center;overflow:hidden;font-family:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;user-select:none}.g{position:fixed;width:540px;height:300px;border-radius:999px;filter:blur(110px);background:radial-gradient(circle,rgba(99,102,241,.42),rgba(6,182,212,.28) 50%,rgba(236,72,153,.2) 80%,transparent)}.t{position:relative;font-size:clamp(4.8rem,18vw,13.5rem);font-weight:800;letter-spacing:.14em;padding-left:.14em;background:linear-gradient(125deg,#fff 15%,#e0e7ff 46%,#67e8f9 72%,#f472b6 100%);-webkit-background-clip:text;color:transparent;opacity:.92}</style></head><body><div class="g"></div><div class="t">PEEK</div></body></html>`);
+  encodeURIComponent(`<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#0A0B10;display:flex;align-items:center;justify-content:center;overflow:hidden;font-family:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;user-select:none}.g{position:fixed;width:620px;height:360px;border-radius:999px;filter:blur(120px);background:radial-gradient(circle at 40% 45%,rgba(225,29,72,.34),rgba(99,102,241,.3) 48%,rgba(6,182,212,.2) 80%,transparent)}.t{position:relative;font-size:clamp(5.2rem,19vw,14rem);font-weight:800;letter-spacing:.16em;padding-left:.16em;background:linear-gradient(125deg,#fff 18%,#f8fafc 46%,#fda4af 74%,#67e8f9 100%);-webkit-background-clip:text;color:transparent;opacity:.96}</style></head><body><div class="g"></div><div class="t">PEEK</div></body></html>`);
 
 async function createMainWindow() {
   Menu.setApplicationMenu(null);
@@ -267,7 +305,7 @@ async function createMainWindow() {
     height: 860,
     minWidth: 960,
     minHeight: 640,
-    backgroundColor: '#05070d',
+    backgroundColor: '#0A0B10',
     icon: resolvedIcon,
     autoHideMenuBar: true,
     show: !isSmoke,
