@@ -9,6 +9,8 @@ const config: Config = {
       fontFamily: {
         sans: ['"Be Vietnam Pro"', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
         display: ['"Plus Jakarta Sans"', '"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+        riot: ['"Barlow Condensed"', '"Space Grotesk"', '"Plus Jakarta Sans"', 'sans-serif'],
+        grotesk: ['"Space Grotesk"', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'monospace'],
       },
       colors: {

@@ -19,6 +19,7 @@ interface UiState {
   createGroupOpen: boolean;
   infoDrawerOpen: boolean;
   introOpen: boolean;
+  splashReplayTick: number;
   mobileShowChat: boolean;
   typingMap: Record<string, TypingUserInfo[]>;
 
@@ -32,6 +33,7 @@ interface UiState {
   setCreateGroupOpen: (open: boolean) => void;
   setInfoDrawerOpen: (open: boolean) => void;
   setIntroOpen: (open: boolean) => void;
+  requestSplashReplay: () => void;
   setMobileShowChat: (show: boolean) => void;
   setTypingUser: (
     conversationId: string,
@@ -51,6 +53,7 @@ export const useUiStore = create<UiState>((set) => ({
   createGroupOpen: false,
   infoDrawerOpen: false,
   introOpen: true,
+  splashReplayTick: 0,
   mobileShowChat: false,
   typingMap: {},
 
@@ -73,6 +76,14 @@ export const useUiStore = create<UiState>((set) => ({
   setCreateGroupOpen: (createGroupOpen) => set({ createGroupOpen }),
   setInfoDrawerOpen: (infoDrawerOpen) => set({ infoDrawerOpen }),
   setIntroOpen: (introOpen) => set({ introOpen }),
+  requestSplashReplay: () => {
+    try {
+      window.sessionStorage.removeItem('peek:splash-seen');
+    } catch {
+      // Bo qua neu browser chan sessionStorage
+    }
+    set((s) => ({ splashReplayTick: s.splashReplayTick + 1 }));
+  },
   setMobileShowChat: (mobileShowChat) => set({ mobileShowChat }),
 
   setTypingUser: (conversationId, user, isTyping) =>

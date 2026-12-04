@@ -7,9 +7,17 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import { useSettingsStore } from '@/stores/useSettingsStore';
 import { useUiStore } from '@/stores/useUiStore';
 import { AuthScreen } from '@/components/auth/AuthScreen';
-import { CinematicPeekIntro } from '@/components/auth/CinematicPeekIntro';
+import { SplashScreen, SPLASH_SESSION_KEY } from '@/components/SplashScreen';
 import { AppShell } from '@/components/layout/AppShell';
 import { TooltipProvider } from '@/components/ui/tooltip';
+
+function readSplashSeenInSession(): boolean {
+  try {
+    return window.sessionStorage.getItem(SPLASH_SESSION_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 const loadIntroShowcase = () =>
   import('@/components/auth/IntroShowcase').then((m) => ({
@@ -25,17 +33,33 @@ export const App: React.FC = () => {
   const accentTheme = useSettingsStore((s) => s.accentTheme);
   const introOpen = useUiStore((s) => s.introOpen);
   const setIntroOpen = useUiStore((s) => s.setIntroOpen);
+  const splashReplayTick = useUiStore((s) => s.splashReplayTick);
 
-  // Luon mo bang chu PEEK to giua man hinh, dong thoi preload IntroShowcase ngam
-  const [openingSplash, setOpeningSplash] = useState(true);
-  const [revealStage, setRevealStage] = useState(false);
+  // Luon mo bang SplashScreen kieu Riot Client -> IntroShowcase -> AuthScreen/AppShell
+  const [openingSplash, setOpeningSplash] = useState<boolean>(() => {
+    const oncePerSession = useSettingsStore.getState().splashOncePerSession;
+    return !(oncePerSession && readSplashSeenInSession());
+  });
+  const [splashKey, setSplashKey] = useState(0);
+  const [forceFullReplay, setForceFullReplay] = useState(false);
+  const [revealStage, setRevealStage] = useState(() => !openingSplash);
 
   const handleCompleteIntro = useCallback(() => setIntroOpen(false), [setIntroOpen]);
   const handlePhaseDissolve = useCallback(() => setRevealStage(true), []);
   const handleFinishOpening = useCallback(() => {
     setRevealStage(true);
     setOpeningSplash(false);
+    setForceFullReplay(false);
   }, []);
+
+  // Cho phep xem lai SplashScreen bat ky luc nao tu Settings
+  useEffect(() => {
+    if (splashReplayTick === 0) return;
+    setForceFullReplay(true);
+    setRevealStage(false);
+    setSplashKey((k) => k + 1);
+    setOpeningSplash(true);
+  }, [splashReplayTick]);
 
   // Preload san chunk IntroShowcase ngay luc splash PEEK dang hien
   useEffect(() => {
@@ -73,11 +97,11 @@ export const App: React.FC = () => {
       <TooltipProvider delayDuration={220}>
         {shouldRenderMainStage ? (
           introOpen && !token ? (
-            <Suspense fallback={<div className="h-screen w-screen bg-[#0A0B10]" />}>
+            <Suspense fallback={<div className="h-screen w-screen bg-[#0B0C10]" />}>
               <IntroShowcase onComplete={handleCompleteIntro} />
             </Suspense>
           ) : introOpen && token ? (
-            <Suspense fallback={<div className="h-screen w-screen bg-[#0A0B10]" />}>
+            <Suspense fallback={<div className="h-screen w-screen bg-[#0B0C10]" />}>
               <IntroShowcase onComplete={handleCompleteIntro} />
             </Suspense>
           ) : token ? (
@@ -86,14 +110,15 @@ export const App: React.FC = () => {
             <AuthScreen />
           )
         ) : (
-          <div className="h-screen w-screen bg-[#0A0B10]" />
+          <div className="h-screen w-screen bg-[#0B0C10]" />
         )}
 
         {openingSplash ? (
-          <CinematicPeekIntro
-            quickMode={Boolean(token)}
+          <SplashScreen
+            key={splashKey}
+            quickMode={!forceFullReplay && Boolean(token)}
             onPhaseDissolve={handlePhaseDissolve}
-            onFinished={handleFinishOpening}
+            onComplete={handleFinishOpening}
           />
         ) : null}
 

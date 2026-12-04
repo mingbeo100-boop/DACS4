@@ -76,6 +76,7 @@ export const SettingsModal: React.FC = () => {
     settingsTab,
     setSettingsTab,
     setIntroOpen,
+    requestSplashReplay,
   } = useUiStore();
   const user = useAuthStore((s) => s.user);
   const updateUser = useAuthStore((s) => s.updateUser);
@@ -91,6 +92,8 @@ export const SettingsModal: React.FC = () => {
     setShowPerformanceHud,
     soundEnabled,
     setSoundEnabled,
+    splashOncePerSession,
+    setSplashOncePerSession,
     aiProvider,
     setAiProvider,
     aiApiKey,
@@ -366,18 +369,50 @@ export const SettingsModal: React.FC = () => {
               />
             </div>
 
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setSettingsOpen(false);
-                setIntroOpen(true);
-              }}
-              className="w-full justify-center gap-2"
-            >
-              <PlayCircle className="h-4 w-4 text-primary" />
-              Xem lại màn hình Giới thiệu Peek 3D (48s)
-            </Button>
+            {/* Tuy chon chi hien Splash 1 lan moi phien */}
+            <div className="flex items-center justify-between rounded-2xl border border-border/60 bg-background/40 p-3.5">
+              <div className="flex items-center gap-3">
+                <Sparkles className="h-5 w-5 text-rose-500" />
+                <div>
+                  <div className="text-sm font-semibold">Splash chỉ hiện 1 lần / phiên</div>
+                  <div className="text-xs text-muted-foreground">
+                    Lưu trạng thái sessionStorage để F5 nhiều lần không chạy lại
+                  </div>
+                </div>
+              </div>
+              <Switch
+                checked={splashOncePerSession}
+                onCheckedChange={setSplashOncePerSession}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setSettingsOpen(false);
+                  requestSplashReplay();
+                }}
+                className="w-full justify-center gap-2"
+              >
+                <Sparkles className="h-4 w-4 text-rose-500" />
+                Xem lại Splash Screen
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setSettingsOpen(false);
+                  setIntroOpen(true);
+                }}
+                className="w-full justify-center gap-2"
+              >
+                <PlayCircle className="h-4 w-4 text-primary" />
+                Xem lại Intro 3D (48s)
+              </Button>
+            </div>
           </TabsContent>
 
           <TabsContent value="ai" className="space-y-4 pt-2 max-h-[68vh] overflow-y-auto pr-1 custom-scrollbar">

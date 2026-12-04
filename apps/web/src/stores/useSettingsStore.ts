@@ -12,6 +12,7 @@ interface SettingsState {
   showPerformanceHud: boolean;
   hdUpload: boolean;
   soundEnabled: boolean;
+  splashOncePerSession: boolean;
   aiProvider: AiProvider;
   aiApiKey: string;
   aiModel: string;
@@ -25,6 +26,7 @@ interface SettingsState {
   setShowPerformanceHud: (show: boolean) => void;
   setHdUpload: (hd: boolean) => void;
   setSoundEnabled: (enabled: boolean) => void;
+  setSplashOncePerSession: (once: boolean) => void;
   setAiProvider: (provider: AiProvider) => void;
   setAiApiKey: (key: string) => void;
   setAiModel: (model: string) => void;
@@ -42,6 +44,7 @@ export const useSettingsStore = create<SettingsState>()(
       showPerformanceHud: false,
       hdUpload: false,
       soundEnabled: true,
+      splashOncePerSession: false,
       aiProvider: 'auto',
       aiApiKey: '',
       aiModel: '',
@@ -70,6 +73,7 @@ export const useSettingsStore = create<SettingsState>()(
       setShowPerformanceHud: (showPerformanceHud) => set({ showPerformanceHud }),
       setHdUpload: (hdUpload) => set({ hdUpload }),
       setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
+      setSplashOncePerSession: (splashOncePerSession) => set({ splashOncePerSession }),
       setAiProvider: (aiProvider) => set({ aiProvider }),
       setAiApiKey: (aiApiKey) => set({ aiApiKey }),
       setAiModel: (aiModel) => set({ aiModel }),
@@ -85,6 +89,7 @@ export const useSettingsStore = create<SettingsState>()(
         showPerformanceHud: state.showPerformanceHud,
         hdUpload: state.hdUpload,
         soundEnabled: state.soundEnabled,
+        splashOncePerSession: state.splashOncePerSession,
         aiProvider: state.aiProvider,
         aiApiKey: state.aiApiKey,
         aiModel: state.aiModel,
