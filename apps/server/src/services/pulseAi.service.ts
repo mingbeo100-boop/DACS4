@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcrypt';
 import {
   AI_BOT_EMAIL,
+  LEGACY_AI_BOT_EMAIL,
   MESSAGE_STATUSES,
   MESSAGE_TYPES,
   normalizeSearchText,
@@ -72,20 +73,38 @@ export async function getOrCreateAiBotUser() {
 
   let bot = await prisma.user.findUnique({ where: { email: AI_BOT_EMAIL } });
   if (!bot) {
-    const randomPass = await bcrypt.hash(crypto.randomUUID(), 8);
-    bot = await prisma.user.create({
-      data: {
-        email: AI_BOT_EMAIL,
-        displayName: 'PulseAI Copilot',
-        bio: 'Trợ lý AI thời gian thực hỗ trợ Gemini & OpenAI',
-        passwordHash: randomPass,
-        isOnline: true,
-      },
+    const legacyBot = await prisma.user.findUnique({
+      where: { email: LEGACY_AI_BOT_EMAIL },
     });
-  } else if (!bot.isOnline) {
+    if (legacyBot) {
+      bot = await prisma.user.update({
+        where: { id: legacyBot.id },
+        data: {
+          email: AI_BOT_EMAIL,
+          displayName: 'Peek AI Copilot',
+          bio: 'Trợ lý Peek AI thời gian thực hỗ trợ Gemini & OpenAI',
+          isOnline: true,
+        },
+      });
+    } else {
+      const randomPass = await bcrypt.hash(crypto.randomUUID(), 8);
+      bot = await prisma.user.create({
+        data: {
+          email: AI_BOT_EMAIL,
+          displayName: 'Peek AI Copilot',
+          bio: 'Trợ lý Peek AI thời gian thực hỗ trợ Gemini & OpenAI',
+          passwordHash: randomPass,
+          isOnline: true,
+        },
+      });
+    }
+  } else if (!bot.isOnline || bot.displayName !== 'Peek AI Copilot') {
     bot = await prisma.user.update({
       where: { id: bot.id },
-      data: { isOnline: true },
+      data: {
+        isOnline: true,
+        displayName: 'Peek AI Copilot',
+      },
     });
   }
 
@@ -109,11 +128,11 @@ export async function getOrCreateAiCopilotConversation(
   }
 
   const welcomeText = [
-    'Xin chào! Mình là **PulseAI Copilot** trên Peek.',
+    'Xin chào! Mình là **Peek AI Copilot**.',
     '',
     '- Bạn có thể chat trực tiếp mọi câu hỏi tại đây (viết code, giải thích tài liệu, lên kế hoạch, dịch thuật...).',
     '- Trong bất kỳ cuộc trò chuyện nhóm hoặc bạn bè nào khác, chỉ cần gõ **`@ai <câu hỏi>`** để gọi mình vào hỗ trợ theo ngữ cảnh đoạn chat.',
-    '- Vào **Cài đặt → PulseAI & LLM** để dán **Gemini API Key** hoặc **OpenAI API Key** cho phản hồi LLM thực thụ.',
+    '- Vào **Cài đặt → Peek AI & LLM** để dán **Gemini API Key** hoặc **OpenAI API Key** cho phản hồi LLM thực thụ.',
   ].join('\n');
 
   const now = new Date();
@@ -152,7 +171,7 @@ export async function getOrCreateAiCopilotConversation(
       where: { id: conv.id },
       data: {
         lastMessageId: msg.id,
-        lastMessagePreview: 'Xin chào! Mình là PulseAI Copilot trên Peek.',
+        lastMessagePreview: 'Xin chào! Mình là Peek AI Copilot.',
         lastMessageType: MESSAGE_TYPES.TEXT,
         lastSenderId: bot.id,
         lastSenderName: bot.displayName,
@@ -361,7 +380,7 @@ export async function summarizeConversationWithAi(
   }>({
     runtime,
     system: [
-      'Bạn là PulseAI, trợ lý phân tích hội thoại tiếng Việt cực kỳ súc tích và chính xác.',
+      'Bạn là Peek AI, trợ lý phân tích hội thoại tiếng Việt cực kỳ súc tích và chính xác.',
       'Hãy trả về JSON hợp lệ với các field:',
       '- summaryBullets: mảng 3-4 gạch đầu dòng tiếng Việt tóm tắt mạch nội dung chính.',
       '- actionItems: mảng 0-4 đầu việc/quyết định cần làm nếu có.',
@@ -557,9 +576,9 @@ function buildLocalRewriteFallback(text: string, mode: AiRewriteMode): string {
     case 'expand':
       return `${capitalized}. Mình gửi thêm thông tin để cả nhóm dễ nắm bối cảnh và trao đổi nhanh hơn nhé.`;
     case 'translate_en':
-      return `${capitalized}\n\n[Gợi ý: Nhập Gemini/OpenAI Key trong Cài đặt → PulseAI & LLM để dịch Anh-Việt chính xác mọi câu chữ]`;
+      return `${capitalized}\n\n[Gợi ý: Nhập Gemini/OpenAI Key trong Cài đặt → Peek AI & LLM để dịch Anh-Việt chính xác mọi câu chữ]`;
     case 'translate_vi':
-      return `${capitalized}\n\n[Gợi ý: Nhập Gemini/OpenAI Key trong Cài đặt → PulseAI & LLM để dịch Việt hóa tự nhiên]`;
+      return `${capitalized}\n\n[Gợi ý: Nhập Gemini/OpenAI Key trong Cài đặt → Peek AI & LLM để dịch Việt hóa tự nhiên]`;
     case 'polish':
     default:
       return /[.!?…]$/.test(capitalized) ? capitalized : `${capitalized} nhé!`;
@@ -705,7 +724,7 @@ export async function askConversationWithAi(params: {
   const entries = await fetchRecentTranscript(params.conversationId, params.userId, 60);
   if (entries.length === 0) {
     return {
-      answer: 'Cuộc trò chuyện này chưa có tin nhắn nào để PulseAI tra cứu.',
+      answer: 'Cuộc trò chuyện này chưa có tin nhắn nào để Peek AI tra cứu.',
       referencedMessageIds: [],
       engine: LOCAL_ENGINE,
     };
@@ -720,7 +739,7 @@ export async function askConversationWithAi(params: {
   }>({
     runtime: params.runtime,
     system: [
-      'Bạn là PulseAI Q&A chuyên tra cứu lịch sử chat trên Peek.',
+      'Bạn là Peek AI Q&A chuyên tra cứu lịch sử chat trên Peek.',
       'Trả lời chính xác dựa trên các tin nhắn được cung cấp, KHÔNG bịa đặt thông tin không có trong đoạn chat.',
       'Trả về JSON: { "answer": "câu trả lời tiếng Việt ngắn gọn rõ ràng", "referencedMessageIds": ["id tin liên quan (tối đa 3)"] }.',
     ].join('\n'),
@@ -764,7 +783,7 @@ export async function askConversationWithAi(params: {
   if (scored.length === 0) {
     return {
       answer:
-        'Chưa tìm thấy tin nhắn khớp trực tiếp bằng từ khóa trong 60 tin gần nhất. Nhập Gemini/OpenAI Key trong Cài đặt để PulseAI hiểu ngữ cảnh câu hỏi sâu hơn.',
+        'Chưa tìm thấy tin nhắn khớp trực tiếp bằng từ khóa trong 60 tin gần nhất. Nhập Gemini/OpenAI Key trong Cài đặt để Peek AI hiểu ngữ cảnh câu hỏi sâu hơn.',
       referencedMessageIds: [],
       engine: LOCAL_ENGINE,
     };
@@ -862,7 +881,7 @@ function buildLocalCopilotReply(
       `**Tóm tắt nhanh ${tail.length} tin gần nhất:**`,
       ...tail.map((t) => `- **${t.senderName}**: ${t.content.slice(0, 110)}`),
       '',
-      '> 💡 Nhập **Gemini / OpenAI Key** trong **Cài đặt → PulseAI & LLM** để mình phân tích sâu và trả lời bằng LLM thật nhé!',
+      '> 💡 Nhập **Gemini / OpenAI Key** trong **Cài đặt → Peek AI & LLM** để mình phân tích sâu và trả lời bằng LLM thật nhé!',
     ].join('\n');
   }
 
@@ -871,14 +890,14 @@ function buildLocalCopilotReply(
       `Mình đã nhận câu hỏi kỹ thuật của bạn: *"${clean.slice(0, 120)}"*.`,
       '',
       '- Gợi ý debug nhanh trên **Peek (DACS4)**: kiểm tra `tsc --noEmit` ở `@pulsechat/shared`, `@pulsechat/server`, `@pulsechat/web` và log Socket/Express.',
-      '- Hiện chưa cấu hình **Gemini / OpenAI API Key** nên mình đang chạy ở **chế độ nội bộ (Local)**. Hãy dán API Key vào **Cài đặt → PulseAI & LLM** để nhận code & giải thích chi tiết từ LLM thật!',
+      '- Hiện chưa cấu hình **Gemini / OpenAI API Key** nên mình đang chạy ở **chế độ nội bộ (Local)**. Hãy dán API Key vào **Cài đặt → Peek AI & LLM** để nhận code & giải thích chi tiết từ LLM thật!',
     ].join('\n');
   }
 
   return [
     `Đã nhận yêu cầu: **"${clean.slice(0, 160)}"**.`,
     '',
-    'Hiện server chưa có `GEMINI_API_KEY` / `OPENAI_API_KEY` (hoặc bạn chưa dán key trong **Cài đặt → PulseAI & LLM**), nên mình đang trả lời ở chế độ dự phòng nội bộ.',
+    'Hiện server chưa có `GEMINI_API_KEY` / `OPENAI_API_KEY` (hoặc bạn chưa dán key trong **Cài đặt → Peek AI & LLM**), nên mình đang trả lời ở chế độ dự phòng nội bộ.',
     'Chỉ cần dán API Key Gemini (miễn phí từ Google AI Studio) hoặc OpenAI Key vào Cài đặt là mình sẽ trả lời bằng AI thật ngay lập tức!',
   ].join('\n');
 }
@@ -914,12 +933,12 @@ export async function replyCopilotInConversation(params: {
     const llmRes = await callLiveLlmText({
       runtime: params.runtime,
       system: [
-        'Bạn là PulseAI Copilot bên trong ứng dụng chat thời gian thực Peek.',
+        'Bạn là Peek AI Copilot bên trong ứng dụng chat thời gian thực Peek.',
         'Hãy trả lời thông minh, súc tích, hỗ trợ Markdown/code block đẹp mắt và bám sát ngữ cảnh cuộc trò chuyện nếu người dùng đang hỏi trong nhóm.',
         'Mặc định dùng tiếng Việt (trừ khi người dùng yêu cầu ngoại ngữ khác).',
       ].join('\n'),
       prompt: transcript
-        ? `Ngữ cảnh gần đây trong phòng chat:\n${transcript}\n\nYêu cầu mới nhất dành cho PulseAI: ${params.prompt}`
+        ? `Ngữ cảnh gần đây trong phòng chat:\n${transcript}\n\nYêu cầu mới nhất dành cho Peek AI: ${params.prompt}`
         : params.prompt,
       temperature: 0.55,
       maxTokens: 1200,
@@ -965,7 +984,7 @@ export async function replyCopilotInConversation(params: {
         where: { id: params.conversationId },
         data: {
           lastMessageId: msg.id,
-          lastMessagePreview: `[PulseAI] ${replyContent.replace(/\s+/g, ' ').slice(0, 105)}`,
+          lastMessagePreview: `[Peek AI] ${replyContent.replace(/\s+/g, ' ').slice(0, 105)}`,
           lastMessageType: MESSAGE_TYPES.TEXT,
           lastSenderId: bot.id,
           lastSenderName: bot.displayName,

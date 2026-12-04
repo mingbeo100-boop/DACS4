@@ -198,7 +198,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(
         toast.error(
           err instanceof ApiRequestError
             ? err.message
-            : 'PulseAI không thể phân tích tin nhắn này',
+            : 'Peek AI không thể phân tích tin nhắn này',
           {
             action: {
               label: 'Cài đặt AI',
@@ -520,7 +520,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(
                       )}
                     >
                       <Loader2 className="h-3 w-3 animate-spin" />
-                      PulseAI đang phân tích tin nhắn...
+                      Peek AI đang phân tích tin nhắn...
                     </div>
                   ) : aiInsight ? (
                     <div
@@ -534,7 +534,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(
                       <div className="flex items-center justify-between gap-2 text-[10px]">
                         <span className="inline-flex items-center gap-1 font-bold text-primary">
                           <Sparkles className="h-2.5 w-2.5" />
-                          PulseAI · {aiInsight.engine.model}
+                          Peek AI · {aiInsight.engine.model}
                         </span>
                         <div className="flex items-center gap-1">
                           <button
@@ -621,7 +621,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(
                     <PopoverTrigger asChild>
                       <button
                         type="button"
-                        aria-label="Phân tích tin nhắn với PulseAI"
+                        aria-label="Phân tích tin nhắn với Peek AI"
                         title="AI: Dịch, giải thích, trích việc cần làm"
                         className="rounded-full p-1 text-muted-foreground hover:bg-primary/20 hover:text-primary cursor-pointer"
                       >
@@ -630,7 +630,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(
                     </PopoverTrigger>
                     <PopoverContent className="w-48 p-1.5 space-y-1" side="top">
                       <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                        PulseAI Tin nhắn
+                        Peek AI Tin nhắn
                       </div>
                       {MESSAGE_AI_ACTIONS.map((act) => (
                         <button

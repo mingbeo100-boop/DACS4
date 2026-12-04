@@ -28,9 +28,9 @@
 - **Gọi Thoại & Video Call 1-1 (WebRTC + Socket.IO Signaling):** Hỗ trợ tắt/bật Mic, tắt/bật Camera, chia sẻ màn hình (`Screen Share`) và lưu lịch sử thời lượng cuộc gọi.
 - **Tin nhắn thoại (Voice Note + Sóng âm):** Thu âm trực tiếp trên trình duyệt kèm thanh sóng âm live, phát lại tốc độ `1x / 1.5x / 2x`.
 - **Chỉnh sửa tin nhắn, Chuyển tiếp đa hội thoại & Markdown Code Block:** Hỗ trợ khối code kèm nút Copy nhanh, in đậm/nghiêng/link tự động.
-- **Bình chọn nhóm realtime (`Group Poll`) & PulseAI 2.0 (Gemini / OpenAI + Hybrid Local):**
-  - **Phòng chat 1-1 PulseAI Copilot & `@ai`:** Chat trực tiếp với PulseAI Copilot hoặc gõ `@ai <câu hỏi>` ngay trong bất kỳ nhóm/DM nào để AI đọc ngữ cảnh và phản hồi Markdown tức thì.
-  - **Cấu hình LLM thật (`Gemini` / `OpenAI`):** Nhập `GEMINI_API_KEY` / `OPENAI_API_KEY` trong `apps/server/.env` hoặc ngay trong tab **Cài đặt → PulseAI & LLM** (kèm nút **Kiểm tra kết nối AI** đo latency).
+- **Bình chọn nhóm realtime (`Group Poll`) & Peek AI 2.0 (Gemini / OpenAI + Hybrid Local):**
+  - **Phòng chat 1-1 Peek AI Copilot & `@ai`:** Chat trực tiếp với Peek AI Copilot hoặc gõ `@ai <câu hỏi>` ngay trong bất kỳ nhóm/DM nào để AI đọc ngữ cảnh và phản hồi Markdown tức thì.
+  - **Cấu hình LLM thật (`Gemini` / `OpenAI`):** Nhập `GEMINI_API_KEY` / `OPENAI_API_KEY` trong `apps/server/.env` hoặc ngay trong tab **Cài đặt → Peek AI & LLM** (kèm nút **Kiểm tra kết nối AI** đo latency).
   - **AI Biên tập (`AI Rewrite`), Dịch & Voice-to-Text:** Chuốt mượt, rút gọn, đổi giọng chuyên nghiệp/thân thiện, sửa chính tả, dịch Anh-Việt trên `Composer` + nhập liệu giọng nói tiếng Việt (`Web Speech API`).
   - **AI trên từng Tin nhắn, Hỏi đáp lịch sử & Tạo Poll:** Dịch/giải thích code/trích đầu việc ngay trên bong bóng tin nhắn; tóm tắt + đo sắc thái hội thoại + hỏi đáp ngữ cảnh có link nhảy tới tin gốc; tự động gợi ý Poll theo chủ đề; gợi ý 3 câu trả lời nhanh.
 - **Tính năng vui nhộn:**
@@ -116,7 +116,7 @@ Mật khẩu chung cho toàn bộ tài khoản mẫu: **`123456`** (có nút **�
   ```bash
   npm run typecheck:shared && npm run typecheck:server && npm run typecheck:web
   ```
-- Chạy kiểm thử tự động Backend & End-to-End (Auth, Cursor Pagination, Sharp Upload, Socket ACK, Poll, Fun & PulseAI):
+- Chạy kiểm thử tự động Backend & End-to-End (Auth, Cursor Pagination, Sharp Upload, Socket ACK, Poll, Fun & Peek AI):
   ```bash
   npm run test:server
   npm run test:e2e
@@ -130,7 +130,7 @@ Mật khẩu chung cho toàn bộ tài khoản mẫu: **`123456`** (có nút **�
 
 ## 5. Kịch bản Demo nhanh khi bảo vệ đồ án
 
-1. **Màn hình Auth 3D:** Di chuột xoay nhẹ khối cầu *Pulse Core*, bấm đổi 4 *Accent Theme* và *Dark/Light* ngay ở góc phải trên, sau đó bấm nút điền nhanh **Minh** để đăng nhập.
+1. **Màn hình Auth 3D:** Di chuột xoay nhẹ sân khấu chat 3D *Peek Core*, bấm đổi 4 *Accent Theme* và *Dark/Light* ngay ở góc phải trên, sau đó bấm nút điền nhanh **Minh** để đăng nhập.
 2. **Performance HUD & Accent Shader:** Bấm biểu tượng **Cài đặt** ở Dock trái → chọn **Cyber Cyan** / **Emerald Mint**, bật **Performance HUD** để hiển thị realtime **Socket RTT (`ms`)**, **`FPS`**, và chế độ **3D Mode (`Cao / Nhẹ / Tắt`)**.
 3. **Kiểm chứng Virtual Scroll 60fps & Cursor Pagination:** Mở hội thoại **Nguyễn Khánh Linh** (`135` tin lịch sử), cuộn ngược lên đỉnh để xem app nạp tự động 30 tin cũ hơn mà khung hình không bị giật hay nhảy vị trí; click trích dẫn **Reply** để nhảy về tin gốc kèm highlight.
 4. **Chat Realtime đa trình duyệt & ACK 4 trạng thái:** Mở tab ẩn danh đăng nhập **Linh** (`linh@demo.com`), gửi tin nhắn qua lại giữa Minh và Linh để quan sát chuyển trạng thái **Đang gửi → Đã gửi → Đã nhận → Đã xem** tức thì và nhịp sáng *Ambient Shader*.

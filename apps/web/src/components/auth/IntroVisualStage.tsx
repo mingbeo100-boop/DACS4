@@ -126,7 +126,7 @@ export const IntroVisualStage: React.FC<IntroVisualStageProps> = ({
       },
       {
         src: chatVideoAiImg,
-        title: '03 · WebRTC & PulseAI',
+        title: '03 · WebRTC & Peek AI',
         sub: 'Gọi Video + Tóm tắt AI',
         badge: 'AI ASSIST',
       },
@@ -195,7 +195,7 @@ export const IntroVisualStage: React.FC<IntroVisualStageProps> = ({
     const tiles = [
       { src: chatHeroImg, label: 'Chat 0ms & Ảnh HD', tag: 'REALTIME' },
       { src: chatVoicePollImg, label: 'Voice Note & Poll', tag: 'NHÓM' },
-      { src: chatVideoAiImg, label: 'Video Call & PulseAI', tag: 'AI PRO' },
+      { src: chatVideoAiImg, label: 'Video Call & Peek AI', tag: 'AI PRO' },
       { src: chatFunGamesImg, label: 'Mini-Game & Pháo hoa', tag: 'VUI NHỘN' },
     ];
     return (
@@ -419,14 +419,14 @@ export const IntroVisualStage: React.FC<IntroVisualStageProps> = ({
                   WEBRTC VIDEO CALL + SCREEN SHARE
                 </span>
                 <span className="rounded-full bg-fuchsia-500/25 px-2.5 py-1 font-mono text-[10px] font-bold text-fuchsia-200 border border-fuchsia-400/40">
-                  PULSEAI
+                  PEEK AI
                 </span>
               </div>
 
               <div className="rounded-2xl bg-slate-950/90 p-3.5 border border-rose-400/30 backdrop-blur-xl space-y-2">
                 <div className="flex items-center gap-2 text-xs font-bold text-rose-300">
                   <Bot className="h-4 w-4" />
-                  Tóm tắt nhanh bởi PulseAI
+                  Tóm tắt nhanh bởi Peek AI
                 </div>
                 <p className="text-xs text-slate-100 leading-relaxed">
                   • Đã hoàn thành WebRTC Call 1-1 chia sẻ màn hình · Nhóm họp lúc 20:00 để chạy E2E demo.

@@ -63,7 +63,7 @@ export const EmptyChatStage: React.FC = () => {
             ) : (
               <Bot className="h-4 w-4" />
             )}
-            Chat với PulseAI Copilot
+            Chat với Peek AI Copilot
           </Button>
 
           <Button

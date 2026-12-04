@@ -829,8 +829,8 @@ export const Composer: React.FC<ComposerProps> = ({
               type="button"
               onClick={() => void handleFetchSuggestions()}
               disabled={loadingSuggest}
-              aria-label="Gợi ý trả lời PulseAI"
-              title="PulseAI gợi ý 3 câu trả lời nhanh"
+              aria-label="Gợi ý trả lời Peek AI"
+              title="Peek AI gợi ý 3 câu trả lời nhanh"
               className={cn(
                 'rounded-xl p-1.5 sm:p-2 transition-colors cursor-pointer',
                 suggestions
@@ -857,7 +857,7 @@ export const Composer: React.FC<ComposerProps> = ({
                 <button
                   type="button"
                   aria-label="AI Biên tập & Dịch văn bản"
-                  title="PulseAI: Chuốt mượt, đổi giọng văn, sửa chính tả, dịch Anh-Việt"
+                  title="Peek AI: Chuốt mượt, đổi giọng văn, sửa chính tả, dịch Anh-Việt"
                   className={cn(
                     'rounded-xl p-1.5 sm:p-2 transition-colors cursor-pointer',
                     rewritePopoverOpen || rewritePreview
@@ -872,7 +872,7 @@ export const Composer: React.FC<ComposerProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1.5 text-xs font-bold">
                     <Bot className="h-3.5 w-3.5 text-primary" />
-                    PulseAI Biên tập & Dịch thuật
+                    Peek AI Biên tập & Dịch thuật
                   </span>
                   {!isAiCopilot ? (
                     <button
@@ -910,7 +910,7 @@ export const Composer: React.FC<ComposerProps> = ({
                 {rewriting ? (
                   <div className="flex items-center gap-2 rounded-xl border border-primary/25 bg-primary/10 px-3 py-2 text-xs text-primary">
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    PulseAI đang biên tập...
+                    Peek AI đang biên tập...
                   </div>
                 ) : rewritePreview ? (
                   <div className="space-y-2 rounded-xl border border-primary/35 bg-background/70 p-2.5 text-xs">
@@ -1032,7 +1032,7 @@ export const Composer: React.FC<ComposerProps> = ({
             onKeyDown={handleKeyDown}
             placeholder={
               isAiCopilot
-                ? 'Hỏi PulseAI Copilot bất kỳ điều gì (code, tóm tắt, dịch...)'
+                ? 'Hỏi Peek AI Copilot bất kỳ điều gì (code, tóm tắt, dịch...)'
                 : 'Nhắn tin, gõ @ai để gọi AI, dán ảnh Ctrl+V, hoặc ```code```...'
             }
             className="max-h-32 min-h-[36px] flex-1 resize-none bg-transparent py-1.5 text-sm outline-none placeholder:text-muted-foreground custom-scrollbar"

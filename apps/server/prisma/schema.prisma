@@ -14,7 +14,7 @@ model User {
   passwordHash String
   displayName  String
   avatarUrl    String?
-  bio          String?   @default("Sẵn sàng kết nối trên PulseChat")
+  bio          String?   @default("Sẵn sàng kết nối trên Peek")
   isOnline     Boolean   @default(false)
   lastSeenAt   DateTime?
   createdAt    DateTime  @default(now())

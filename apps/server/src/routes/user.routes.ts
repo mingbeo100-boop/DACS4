@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   AI_BOT_EMAIL,
+  LEGACY_AI_BOT_EMAIL,
   FRIENDSHIP_STATUSES,
   normalizeSearchText,
   type FriendRelationState,
@@ -24,7 +25,7 @@ router.get(
     const users = await prisma.user.findMany({
       where: {
         id: { not: meId },
-        email: { not: AI_BOT_EMAIL },
+        email: { notIn: [AI_BOT_EMAIL, LEGACY_AI_BOT_EMAIL] },
       },
       select: userPublicSelect,
       orderBy: [{ isOnline: 'desc' }, { displayName: 'asc' }],

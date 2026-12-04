@@ -391,10 +391,10 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
         existingTempUrls: tempObjectUrls,
       });
 
-      // Kich hoat PulseAI Copilot trong phong rieng hoac khi go @ai <cau hoi>
+      // Kich hoat Peek AI Copilot trong phong rieng hoac khi go @ai <cau hoi>
       if (sentMsg && files.length === 0 && text.trim()) {
         const isCopilotRoom = conversation.peer?.email === AI_BOT_EMAIL;
-        const mentionMatch = text.trim().match(/^(?:@ai|@pulseai|\/ai)\s+([\s\S]+)/i);
+        const mentionMatch = text.trim().match(/^(?:@ai|@peekai|@pulseai|\/ai)\s+([\s\S]+)/i);
         const aiPrompt = mentionMatch ? mentionMatch[1].trim() : isCopilotRoom ? text.trim() : '';
 
         if (aiPrompt) {
@@ -407,7 +407,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               const msg =
                 err instanceof ApiRequestError
                   ? err.message
-                  : 'PulseAI không thể phản hồi lúc này';
+                  : 'Peek AI không thể phản hồi lúc này';
               toast.error(msg, {
                 action: {
                   label: 'Cài đặt AI',
@@ -549,14 +549,17 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
 
   const subtitle = useMemo(() => {
     if (typingUsers.length > 0) {
-      if (typingUsers[0].displayName === 'PulseAI Copilot') {
-        return 'PulseAI đang suy nghĩ câu trả lời...';
+      if (
+        typingUsers[0].displayName === 'Peek AI Copilot' ||
+        typingUsers[0].displayName === 'PulseAI Copilot'
+      ) {
+        return 'Peek AI đang suy nghĩ câu trả lời...';
       }
       return conversation.type === 'GROUP'
         ? `${typingUsers[0].displayName} đang soạn tin...`
         : 'Đang soạn tin...';
     }
-    if (isAiCopilotRoom) return 'Trợ lý PulseAI Copilot · Gửi tin bất kỳ để hỏi đáp';
+    if (isAiCopilotRoom) return 'Trợ lý Peek AI Copilot · Gửi tin bất kỳ để hỏi đáp';
     if (conversation.type === 'VAULT') return 'Không gian lưu trữ riêng tư của bạn';
     if (conversation.type === 'GROUP') return `${conversation.memberCount} thành viên`;
     if (conversation.peer?.isOnline) return 'Đang hoạt động';
@@ -725,8 +728,8 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
             <button
               type="button"
               onClick={() => setAiModalOpen(true)}
-              aria-label="PulseAI tóm tắt hội thoại"
-              title="PulseAI Tóm tắt đoạn chat"
+              aria-label="Peek AI tóm tắt hội thoại"
+              title="Peek AI Tóm tắt đoạn chat"
               className="rounded-xl p-2 text-muted-foreground hover:bg-primary/20 hover:text-primary transition-colors cursor-pointer"
             >
               <Bot className="h-4 w-4" />

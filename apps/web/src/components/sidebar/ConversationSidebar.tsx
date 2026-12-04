@@ -91,7 +91,7 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
               await openPulseAiCopilotRoom(queryClient);
               setOpeningAi(false);
             }}
-            title="Trò chuyện trực tiếp 1-1 với PulseAI Copilot"
+            title="Trò chuyện trực tiếp 1-1 với Peek AI Copilot"
             className="inline-flex items-center gap-1 rounded-xl bg-primary/15 px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary/25 transition-colors border border-primary/35 cursor-pointer disabled:opacity-60"
           >
             {openingAi ? (
@@ -99,7 +99,7 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
             ) : (
               <Bot className="h-3.5 w-3.5" />
             )}
-            PulseAI
+            Peek AI
           </button>
 
           <button

@@ -16,7 +16,7 @@ export async function openPulseAiCopilotRoom(queryClient: QueryClient) {
     toast.error(
       err instanceof ApiRequestError
         ? err.message
-        : 'Không thể mở phòng chat PulseAI Copilot',
+        : 'Không thể mở phòng chat Peek AI Copilot',
     );
     return null;
   }

@@ -121,7 +121,8 @@ export const UPLOAD_LIMITS = {
   AVATAR_SIZE: 256,
 } as const;
 
-export const AI_BOT_EMAIL = 'pulseai@peek.bot';
+export const AI_BOT_EMAIL = 'peekai@peek.bot';
+export const LEGACY_AI_BOT_EMAIL = 'pulseai@peek.bot';
 
 export const AI_PROVIDERS = ['auto', 'gemini', 'openai'] as const;
 export type AiProvider = (typeof AI_PROVIDERS)[number];

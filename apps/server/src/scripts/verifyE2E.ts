@@ -536,7 +536,7 @@ async function run() {
       assert.equal(aiSug.status, 200);
       assert.equal(aiSug.json.data!.suggestions.length, 3);
 
-      // PulseAI 2.0 Suite: status, rewrite, analyze message, AI Q&A, AI Poll, Copilot room & @ai reply
+      // Peek AI 2.0 Suite: status, rewrite, analyze message, AI Q&A, AI Poll, Copilot room & @ai reply
       const aiStatus = await apiJson<{ status: { defaultGeminiModel: string } }>(
         baseUrl,
         '/api/v1/ai/status',
@@ -607,7 +607,7 @@ async function run() {
         {
           method: 'POST',
           token: regRes.json.data!.token,
-          body: { prompt: 'Xin chào PulseAI, hãy tóm tắt ngắn cách dùng.' },
+          body: { prompt: 'Xin chào Peek AI, hãy tóm tắt ngắn cách dùng.' },
         },
       );
       assert.equal(aiCopilotReply.status, 201);
@@ -615,17 +615,17 @@ async function run() {
 
       const botSearch = await apiJson<{ users: Array<{ email: string }> }>(
         baseUrl,
-        '/api/v1/users/search?q=PulseAI',
+        '/api/v1/users/search?q=Peek%20AI',
         { token: minh.token },
       );
       assert.equal(botSearch.status, 200);
       assert.equal(
         botSearch.json.data!.users.some((u) => u.email === AI_BOT_EMAIL),
         false,
-        'PulseAI bot account must stay excluded from human user search',
+        'Peek AI bot account must stay excluded from human user search',
       );
 
-      console.log('✓ 7. Edit, Forward, Audio Upload, Group Poll+Vote, Dice, Secret RPS & PulseAI 2.0 OK');
+      console.log('✓ 7. Edit, Forward, Audio Upload, Group Poll+Vote, Dice, Secret RPS & Peek AI 2.0 OK');
     } finally {
       sockMinh2.disconnect();
     }

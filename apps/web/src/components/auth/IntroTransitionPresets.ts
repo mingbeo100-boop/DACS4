@@ -153,9 +153,9 @@ export const INTRO_CHAPTERS: IntroChapter[] = [
     accentGradient: 'linear-gradient(135deg, #f97316, #f43f5e, #8b5cf6)',
     badgeClass: 'bg-rose-500/20 text-rose-200 border-rose-400/40',
     tag: 'KẾT NỐI & TRÍ TUỆ NHÂN TẠO',
-    title: 'Video Call WebRTC Chia sẻ màn hình & Trợ lý PulseAI',
+    title: 'Video Call WebRTC Chia sẻ màn hình & Trợ lý Peek AI',
     subtitle:
-      'Gọi thoại & Video 1-1 qua Socket Signaling, chia sẻ slide thuyết trình trực tiếp, cùng trợ lý PulseAI tóm tắt nhanh và gợi ý 3 câu trả lời tiếng Việt.',
+      'Gọi thoại & Video 1-1 qua Socket Signaling, chia sẻ slide thuyết trình trực tiếp, cùng trợ lý Peek AI tóm tắt nhanh và gợi ý 3 câu trả lời tiếng Việt.',
     specs: [
       { label: 'CUỘC GỌI', value: 'WEBRTC HD + SHARE' },
       { label: 'TRỢ LÝ AI', value: 'TÓM TẮT & GỢI Ý' },

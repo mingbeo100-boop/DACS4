@@ -204,7 +204,7 @@ export const aiChatSchema = z.object({
   prompt: z
     .string()
     .trim()
-    .min(1, 'Nội dung hỏi PulseAI không được để trống')
+    .min(1, 'Nội dung hỏi Peek AI không được để trống')
     .max(2000, 'Câu hỏi tối đa 2000 ký tự'),
   replyToId: z.string().min(1).nullable().optional(),
 });

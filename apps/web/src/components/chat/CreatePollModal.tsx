@@ -38,7 +38,7 @@ export const CreatePollModal: React.FC<CreatePollModalProps> = ({
   const handleAiGeneratePoll = async () => {
     const clean = aiTopic.trim();
     if (clean.length < 2) {
-      toast.warning('Nhập chủ đề ngắn để PulseAI gợi ý bình chọn');
+      toast.warning('Nhập chủ đề ngắn để Peek AI gợi ý bình chọn');
       return;
     }
     setGeneratingAi(true);
@@ -47,12 +47,12 @@ export const CreatePollModal: React.FC<CreatePollModalProps> = ({
       setQuestion(draft.question);
       setOptions(draft.options);
       setAllowMultiple(draft.allowMultiple);
-      toast.success(`PulseAI (${draft.engine.model}) đã điền sẵn mẫu bình chọn!`);
+      toast.success(`Peek AI (${draft.engine.model}) đã điền sẵn mẫu bình chọn!`);
     } catch (err) {
       toast.error(
         err instanceof ApiRequestError
           ? err.message
-          : 'Không thể nhờ PulseAI gợi ý bình chọn',
+          : 'Không thể nhờ Peek AI gợi ý bình chọn',
       );
     } finally {
       setGeneratingAi(false);
@@ -109,7 +109,7 @@ export const CreatePollModal: React.FC<CreatePollModalProps> = ({
           <div className="rounded-xl border border-primary/30 bg-primary/10 p-2.5 space-y-2">
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-primary">
               <Sparkles className="h-3.5 w-3.5" />
-              Nhờ PulseAI gợi ý nhanh bình chọn
+              Nhờ Peek AI gợi ý nhanh bình chọn
             </div>
             <div className="flex items-center gap-2">
               <Input

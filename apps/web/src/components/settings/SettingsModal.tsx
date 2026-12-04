@@ -226,7 +226,7 @@ export const SettingsModal: React.FC = () => {
             </TabsTrigger>
             <TabsTrigger value="ai" className="gap-1.5 text-xs">
               <Bot className="h-3.5 w-3.5" />
-              PulseAI & LLM
+              Peek AI & LLM
             </TabsTrigger>
             <TabsTrigger value="profile" className="gap-1.5 text-xs">
               <UserIcon className="h-3.5 w-3.5" />

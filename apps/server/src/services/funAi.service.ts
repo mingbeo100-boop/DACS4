@@ -140,7 +140,7 @@ export async function startRpsChallenge(params: {
       challengerId: userId,
       challengerName: actor.displayName,
       opponentId: 'PULSE_BOT',
-      opponentName: 'PulseBot AI',
+      opponentName: 'PeekBot AI',
       challengerMoved: true,
       opponentMoved: true,
       challengerMove: move,
@@ -165,7 +165,7 @@ export async function startRpsChallenge(params: {
   }
 
   const label = isVault
-    ? `${actor.displayName} đấu Kéo-Búa-Bao với PulseBot AI`
+    ? `${actor.displayName} đấu Kéo-Búa-Bao với PeekBot AI`
     : `${actor.displayName} gửi lời thách đấu Kéo - Búa - Bao!`;
 
   const now = new Date();

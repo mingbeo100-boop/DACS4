@@ -99,7 +99,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
               <span className="accent-gradient flex h-7 w-7 items-center justify-center rounded-lg text-white">
                 <Bot className="h-4 w-4" />
               </span>
-              PulseAI — Phân tích & Hỏi đáp
+              Peek AI — Phân tích & Hỏi đáp
             </span>
             {summary?.engine ? (
               <span className="rounded-full border border-primary/35 bg-primary/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-primary">
@@ -117,7 +117,7 @@ export const AiAssistantModal: React.FC<AiAssistantModalProps> = ({
         {loading ? (
           <div className="flex flex-col items-center justify-center py-10 gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
-            PulseAI đang tổng hợp ngữ cảnh cuộc trò chuyện...
+            Peek AI đang tổng hợp ngữ cảnh cuộc trò chuyện...
           </div>
         ) : summary ? (
           <div className="space-y-4">
