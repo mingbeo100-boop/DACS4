@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BarChart3, Loader2, Plus, Trash2 } from 'lucide-react';
+import { BarChart3, Loader2, Plus, Sparkles, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ApiRequestError, messageApi } from '@/lib/api';
 import { Button } from '@/components/ui/button';
@@ -28,9 +28,35 @@ export const CreatePollModal: React.FC<CreatePollModalProps> = ({
   const [options, setOptions] = useState(['', '']);
   const [allowMultiple, setAllowMultiple] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [aiTopic, setAiTopic] = useState('');
+  const [generatingAi, setGeneratingAi] = useState(false);
 
   const handleOptionChange = (idx: number, val: string) => {
     setOptions((prev) => prev.map((item, i) => (i === idx ? val : item)));
+  };
+
+  const handleAiGeneratePoll = async () => {
+    const clean = aiTopic.trim();
+    if (clean.length < 2) {
+      toast.warning('Nhập chủ đề ngắn để PulseAI gợi ý bình chọn');
+      return;
+    }
+    setGeneratingAi(true);
+    try {
+      const { draft } = await messageApi.aiPoll(conversationId, clean);
+      setQuestion(draft.question);
+      setOptions(draft.options);
+      setAllowMultiple(draft.allowMultiple);
+      toast.success(`PulseAI (${draft.engine.model}) đã điền sẵn mẫu bình chọn!`);
+    } catch (err) {
+      toast.error(
+        err instanceof ApiRequestError
+          ? err.message
+          : 'Không thể nhờ PulseAI gợi ý bình chọn',
+      );
+    } finally {
+      setGeneratingAi(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -80,6 +106,34 @@ export const CreatePollModal: React.FC<CreatePollModalProps> = ({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="rounded-xl border border-primary/30 bg-primary/10 p-2.5 space-y-2">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-primary">
+              <Sparkles className="h-3.5 w-3.5" />
+              Nhờ PulseAI gợi ý nhanh bình chọn
+            </div>
+            <div className="flex items-center gap-2">
+              <Input
+                value={aiTopic}
+                onChange={(e) => setAiTopic(e.target.value)}
+                placeholder="VD: Chốt giờ họp đồ án hoặc trưa nay ăn gì"
+                className="h-8 text-xs bg-background/70"
+              />
+              <Button
+                type="button"
+                size="sm"
+                disabled={generatingAi}
+                onClick={handleAiGeneratePoll}
+                className="h-8 shrink-0 text-xs"
+              >
+                {generatingAi ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  'AI Tạo'
+                )}
+              </Button>
+            </div>
+          </div>
+
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground">
               Câu hỏi bình chọn

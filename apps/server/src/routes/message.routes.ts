@@ -1,5 +1,9 @@
 import { Router } from 'express';
 import {
+  aiAskSchema,
+  aiChatSchema,
+  aiGeneratePollSchema,
+  aiMessageAnalyzeSchema,
   createPollSchema,
   editMessageSchema,
   forwardMessageSchema,
@@ -19,9 +23,16 @@ import {
   playRpsChallenge,
   rollDiceOrCoin,
   startRpsChallenge,
-  suggestQuickReplies,
+  suggestQuickRepliesWithEngine,
   summarizeConversation,
 } from '../services/funAi.service';
+import { extractRuntimeAiConfig } from '../services/llm.service';
+import {
+  analyzeMessageWithAi,
+  askConversationWithAi,
+  generatePollWithAi,
+  replyCopilotInConversation,
+} from '../services/pulseAi.service';
 import {
   createPollMessage,
   deleteMessageForMe,
@@ -218,7 +229,11 @@ conversationMessageRoutes.post(
   '/ai-summary',
   requireAuth,
   asyncHandler(async (req, res) => {
-    const summary = await summarizeConversation(getParam(req, 'id'), req.user!.id);
+    const summary = await summarizeConversation(
+      getParam(req, 'id'),
+      req.user!.id,
+      extractRuntimeAiConfig(req),
+    );
     res.json({ success: true, data: { summary } });
   }),
 );
@@ -227,8 +242,64 @@ conversationMessageRoutes.get(
   '/ai-suggest',
   requireAuth,
   asyncHandler(async (req, res) => {
-    const suggestions = await suggestQuickReplies(getParam(req, 'id'), req.user!.id);
-    res.json({ success: true, data: { suggestions } });
+    const result = await suggestQuickRepliesWithEngine(
+      getParam(req, 'id'),
+      req.user!.id,
+      extractRuntimeAiConfig(req),
+    );
+    res.json({
+      success: true,
+      data: {
+        suggestions: result.suggestions,
+        engine: result.engine,
+      },
+    });
+  }),
+);
+
+conversationMessageRoutes.post(
+  '/ai-chat',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const input = aiChatSchema.parse(req.body);
+    const result = await replyCopilotInConversation({
+      conversationId: getParam(req, 'id'),
+      userId: req.user!.id,
+      prompt: input.prompt,
+      replyToId: input.replyToId,
+      runtime: extractRuntimeAiConfig(req),
+    });
+    res.status(201).json({ success: true, data: result });
+  }),
+);
+
+conversationMessageRoutes.post(
+  '/ai-ask',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const input = aiAskSchema.parse(req.body);
+    const result = await askConversationWithAi({
+      conversationId: getParam(req, 'id'),
+      userId: req.user!.id,
+      question: input.question,
+      runtime: extractRuntimeAiConfig(req),
+    });
+    res.json({ success: true, data: { result } });
+  }),
+);
+
+conversationMessageRoutes.post(
+  '/ai-poll',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const input = aiGeneratePollSchema.parse(req.body);
+    const draft = await generatePollWithAi({
+      conversationId: getParam(req, 'id'),
+      userId: req.user!.id,
+      topic: input.topic,
+      runtime: extractRuntimeAiConfig(req),
+    });
+    res.json({ success: true, data: { draft } });
   }),
 );
 
@@ -290,6 +361,21 @@ standaloneMessageRoutes.delete(
     const messageId = getParam(req, 'id');
     await deleteMessageForMe(messageId, req.user!.id);
     res.json({ success: true, data: { deletedMessageId: messageId } });
+  }),
+);
+
+standaloneMessageRoutes.post(
+  '/:id/ai-analyze',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const input = aiMessageAnalyzeSchema.parse(req.body);
+    const insight = await analyzeMessageWithAi({
+      messageId: getParam(req, 'id'),
+      userId: req.user!.id,
+      action: input.action,
+      runtime: extractRuntimeAiConfig(req),
+    });
+    res.json({ success: true, data: { insight } });
   }),
 );
 

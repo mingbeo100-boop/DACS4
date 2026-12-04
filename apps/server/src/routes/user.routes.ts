@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  AI_BOT_EMAIL,
   FRIENDSHIP_STATUSES,
   normalizeSearchText,
   type FriendRelationState,
@@ -21,7 +22,10 @@ router.get(
 
     // Tai tap ung vien va loc khong phan biet dau tieng Viet cho SQLite
     const users = await prisma.user.findMany({
-      where: { id: { not: meId } },
+      where: {
+        id: { not: meId },
+        email: { not: AI_BOT_EMAIL },
+      },
       select: userPublicSelect,
       orderBy: [{ isOnline: 'desc' }, { displayName: 'asc' }],
       take: 100,

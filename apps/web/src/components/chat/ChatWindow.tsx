@@ -5,10 +5,12 @@ import {
   Archive,
   ArrowLeft,
   Bot,
+  KeyRound,
   PanelRight,
   Phone,
   Pin,
   Search,
+  Sparkles,
   UploadCloud,
   Users,
   Video,
@@ -16,15 +18,16 @@ import {
   Zap,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import type {
-  AttachmentDTO,
-  ConversationSummaryDTO,
-  FriendshipDTO,
-  FunTextEffect,
-  MessageDTO,
-  ReactionEmoji,
-  UploadedAttachmentInput,
-  UserPublic,
+import {
+  AI_BOT_EMAIL,
+  type AttachmentDTO,
+  type ConversationSummaryDTO,
+  type FriendshipDTO,
+  type FunTextEffect,
+  type MessageDTO,
+  type ReactionEmoji,
+  type UploadedAttachmentInput,
+  type UserPublic,
 } from '@pulsechat/shared';
 import {
   ApiRequestError,
@@ -72,6 +75,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
     infoDrawerOpen,
     setInfoDrawerOpen,
     setMobileShowChat,
+    openSettings,
     typingMap,
   } = useUiStore();
   const queryClient = useQueryClient();
@@ -220,14 +224,14 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
           failedRetryFilesRef.current.set(tempId, files);
           store.markOptimisticFailed(conversation.id, tempId);
           toast.error('Mất kết nối máy chủ. Nhấn "Thử gửi lại" khi có mạng.');
-          return;
+          return null;
         }
 
-        await new Promise<void>((resolve) => {
+        return await new Promise<MessageDTO | null>((resolve) => {
           const timeoutId = window.setTimeout(() => {
             failedRetryFilesRef.current.set(tempId, files);
             store.markOptimisticFailed(conversation.id, tempId);
-            resolve();
+            resolve(null);
           }, 12000);
 
           socket.emit(
@@ -250,12 +254,13 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                   tempId,
                   ack.data.message,
                 );
+                resolve(ack.data.message);
               } else {
                 failedRetryFilesRef.current.set(tempId, files);
                 store.markOptimisticFailed(conversation.id, tempId);
                 toast.error(ack.error?.message || 'Gửi tin nhắn thất bại');
+                resolve(null);
               }
-              resolve();
             },
           );
         });
@@ -265,6 +270,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
         toast.error(
           err instanceof ApiRequestError ? err.message : 'Tải tệp hoặc gửi thất bại',
         );
+        return null;
       } finally {
         params.existingTempUrls?.forEach((u) => URL.revokeObjectURL(u));
       }
@@ -375,7 +381,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
 
       useChatStore.getState().addOptimisticMessage(conversation.id, optimisticMessage);
 
-      await emitMessageViaSocket({
+      const sentMsg = await emitMessageViaSocket({
         tempId,
         text,
         files,
@@ -384,8 +390,35 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
         audioMeta,
         existingTempUrls: tempObjectUrls,
       });
+
+      // Kich hoat PulseAI Copilot trong phong rieng hoac khi go @ai <cau hoi>
+      if (sentMsg && files.length === 0 && text.trim()) {
+        const isCopilotRoom = conversation.peer?.email === AI_BOT_EMAIL;
+        const mentionMatch = text.trim().match(/^(?:@ai|@pulseai|\/ai)\s+([\s\S]+)/i);
+        const aiPrompt = mentionMatch ? mentionMatch[1].trim() : isCopilotRoom ? text.trim() : '';
+
+        if (aiPrompt) {
+          void messageApi
+            .aiChat(conversation.id, {
+              prompt: aiPrompt,
+              replyToId: sentMsg.id,
+            })
+            .catch((err) => {
+              const msg =
+                err instanceof ApiRequestError
+                  ? err.message
+                  : 'PulseAI không thể phản hồi lúc này';
+              toast.error(msg, {
+                action: {
+                  label: 'Cài đặt AI',
+                  onClick: () => openSettings('ai'),
+                },
+              });
+            });
+        }
+      }
     },
-    [conversation.id, emitMessageViaSocket, hdUpload, replyTarget, user],
+    [conversation.id, conversation.peer?.email, emitMessageViaSocket, hdUpload, openSettings, replyTarget, user],
   );
 
   const handleRetry = useCallback(
@@ -508,6 +541,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
     });
   };
 
+  const isAiCopilotRoom = conversation.peer?.email === AI_BOT_EMAIL;
   const title = formatConversationTitle(conversation);
   const typingUsers = typingMap[conversation.id] ?? [];
   const pins = pinsData?.pins ?? [];
@@ -515,17 +549,21 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
 
   const subtitle = useMemo(() => {
     if (typingUsers.length > 0) {
+      if (typingUsers[0].displayName === 'PulseAI Copilot') {
+        return 'PulseAI đang suy nghĩ câu trả lời...';
+      }
       return conversation.type === 'GROUP'
         ? `${typingUsers[0].displayName} đang soạn tin...`
         : 'Đang soạn tin...';
     }
+    if (isAiCopilotRoom) return 'Trợ lý PulseAI Copilot · Gửi tin bất kỳ để hỏi đáp';
     if (conversation.type === 'VAULT') return 'Không gian lưu trữ riêng tư của bạn';
     if (conversation.type === 'GROUP') return `${conversation.memberCount} thành viên`;
     if (conversation.peer?.isOnline) return 'Đang hoạt động';
     return conversation.peer?.lastSeenAt
       ? `Hoạt động ${formatShortTime(conversation.peer.lastSeenAt)}`
       : 'Ngoại tuyến';
-  }, [conversation, typingUsers]);
+  }, [conversation, isAiCopilotRoom, typingUsers]);
 
   return (
     <div className="flex h-full flex-1 gap-3 min-w-0">
@@ -586,7 +624,14 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               <ArrowLeft className="h-5 w-5" />
             </button>
 
-            {conversation.type === 'VAULT' ? (
+            {isAiCopilotRoom ? (
+              <div className="accent-gradient accent-glow relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white">
+                <Bot className="h-5 w-5" />
+                <span className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-emerald-500 ring-2 ring-background">
+                  <Sparkles className="h-2 w-2 text-white" />
+                </span>
+              </div>
+            ) : conversation.type === 'VAULT' ? (
               <div className="accent-gradient flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white">
                 <Archive className="h-4 w-4" />
               </div>
@@ -619,7 +664,18 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
           </div>
 
           <div className="flex items-center gap-1">
-            {conversation.type === 'DIRECT' && conversation.peer ? (
+            {isAiCopilotRoom ? (
+              <button
+                type="button"
+                onClick={() => openSettings('ai')}
+                aria-label="Cài đặt Gemini / OpenAI Key"
+                title="Cài đặt API Key Gemini / OpenAI"
+                className="inline-flex items-center gap-1 rounded-xl border border-primary/35 bg-primary/10 px-2.5 py-1.5 text-xs font-medium text-primary hover:bg-primary/20 transition-colors cursor-pointer"
+              >
+                <KeyRound className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Key LLM</span>
+              </button>
+            ) : conversation.type === 'DIRECT' && conversation.peer ? (
               <>
                 <button
                   type="button"
@@ -654,7 +710,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               </>
             ) : null}
 
-            {conversation.type !== 'VAULT' ? (
+            {conversation.type !== 'VAULT' && !isAiCopilotRoom ? (
               <button
                 type="button"
                 onClick={handleNudge}
@@ -813,6 +869,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
         <Composer
           conversationId={conversation.id}
           isGroup={conversation.type === 'GROUP'}
+          isAiCopilot={isAiCopilotRoom}
           replyTarget={replyTarget}
           droppedFiles={droppedFiles}
           onClearDroppedFiles={() => setDroppedFiles([])}
@@ -857,6 +914,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
         conversationId={conversation.id}
         open={aiModalOpen}
         onOpenChange={setAiModalOpen}
+        onJumpToMessage={jumpToMessage}
       />
     </div>
   );

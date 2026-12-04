@@ -1,14 +1,18 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Archive,
+  Bot,
   Check,
   CheckCheck,
+  Loader2,
   Search,
   Sparkles,
   UserPlus,
   Users,
 } from 'lucide-react';
-import type { ConversationSummaryDTO } from '@pulsechat/shared';
+import { AI_BOT_EMAIL, type ConversationSummaryDTO } from '@pulsechat/shared';
+import { openPulseAiCopilotRoom } from '@/lib/pulseAiClient';
 import {
   cn,
   formatConversationTitle,
@@ -29,6 +33,8 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
   conversations,
   isLoading,
 }) => {
+  const queryClient = useQueryClient();
+  const [openingAi, setOpeningAi] = useState(false);
   const meId = useAuthStore((s) => s.user?.id);
   const {
     activeConversationId,
@@ -76,14 +82,35 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setCreateGroupOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-secondary/70 px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-primary/15 hover:text-primary transition-colors border border-border/60 cursor-pointer"
-        >
-          <UserPlus className="h-3.5 w-3.5" />
-          Tạo nhóm
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            disabled={openingAi}
+            onClick={async () => {
+              setOpeningAi(true);
+              await openPulseAiCopilotRoom(queryClient);
+              setOpeningAi(false);
+            }}
+            title="Trò chuyện trực tiếp 1-1 với PulseAI Copilot"
+            className="inline-flex items-center gap-1 rounded-xl bg-primary/15 px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary/25 transition-colors border border-primary/35 cursor-pointer disabled:opacity-60"
+          >
+            {openingAi ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Bot className="h-3.5 w-3.5" />
+            )}
+            PulseAI
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCreateGroupOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-secondary/70 px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-primary/15 hover:text-primary transition-colors border border-border/60 cursor-pointer"
+          >
+            <UserPlus className="h-3.5 w-3.5" />
+            Tạo nhóm
+          </button>
+        </div>
       </div>
 
       {/* Thanh tim kiem kich hoat Command Palette Ctrl + K */}
@@ -138,6 +165,7 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
           <div className="space-y-1">
             {visibleConversations.map((conv) => {
               const isSelected = conv.id === activeConversationId;
+              const isAiCopilot = conv.peer?.email === AI_BOT_EMAIL;
               const title = formatConversationTitle(conv);
               const typingList = typingMap[conv.id] ?? [];
               const isTyping = typingList.length > 0;
@@ -155,7 +183,14 @@ export const ConversationSidebar: React.FC<ConversationSidebarProps> = ({
                       : 'border border-transparent hover:bg-accent/55',
                   )}
                 >
-                  {conv.type === 'VAULT' ? (
+                  {isAiCopilot ? (
+                    <div className="accent-gradient accent-glow relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white shadow-sm">
+                      <Bot className="h-5 w-5" />
+                      <span className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-emerald-500 ring-2 ring-background">
+                        <Sparkles className="h-2 w-2 text-white" />
+                      </span>
+                    </div>
+                  ) : conv.type === 'VAULT' ? (
                     <div className="accent-gradient flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white shadow-sm">
                       <Archive className="h-4 w-4" />
                     </div>

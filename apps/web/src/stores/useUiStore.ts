@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 export type DockSection = 'messages' | 'contacts' | 'vault';
 export type ConversationFilter = 'all' | 'unread' | 'group';
+export type SettingsTab = 'appearance' | 'ai' | 'profile';
 
 export interface TypingUserInfo {
   userId: string;
@@ -14,6 +15,7 @@ interface UiState {
   conversationFilter: ConversationFilter;
   commandPaletteOpen: boolean;
   settingsOpen: boolean;
+  settingsTab: SettingsTab;
   createGroupOpen: boolean;
   infoDrawerOpen: boolean;
   introOpen: boolean;
@@ -25,6 +27,8 @@ interface UiState {
   setConversationFilter: (filter: ConversationFilter) => void;
   setCommandPaletteOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
+  setSettingsTab: (tab: SettingsTab) => void;
+  openSettings: (tab?: SettingsTab) => void;
   setCreateGroupOpen: (open: boolean) => void;
   setInfoDrawerOpen: (open: boolean) => void;
   setIntroOpen: (open: boolean) => void;
@@ -43,6 +47,7 @@ export const useUiStore = create<UiState>((set) => ({
   conversationFilter: 'all',
   commandPaletteOpen: false,
   settingsOpen: false,
+  settingsTab: 'appearance',
   createGroupOpen: false,
   infoDrawerOpen: false,
   introOpen: true,
@@ -57,7 +62,14 @@ export const useUiStore = create<UiState>((set) => ({
     }),
   setConversationFilter: (conversationFilter) => set({ conversationFilter }),
   setCommandPaletteOpen: (commandPaletteOpen) => set({ commandPaletteOpen }),
-  setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+  setSettingsOpen: (settingsOpen) =>
+    set((s) => ({
+      settingsOpen,
+      settingsTab: settingsOpen ? s.settingsTab : 'appearance',
+    })),
+  setSettingsTab: (settingsTab) => set({ settingsTab }),
+  openSettings: (tab = 'appearance') =>
+    set({ settingsOpen: true, settingsTab: tab }),
   setCreateGroupOpen: (createGroupOpen) => set({ createGroupOpen }),
   setInfoDrawerOpen: (infoDrawerOpen) => set({ infoDrawerOpen }),
   setIntroOpen: (introOpen) => set({ introOpen }),
@@ -83,6 +95,7 @@ export const useUiStore = create<UiState>((set) => ({
       conversationFilter: 'all',
       commandPaletteOpen: false,
       settingsOpen: false,
+      settingsTab: 'appearance',
       createGroupOpen: false,
       infoDrawerOpen: false,
       introOpen: false,

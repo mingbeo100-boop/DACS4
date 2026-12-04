@@ -1,5 +1,7 @@
-import React from 'react';
-import { Command, Sparkles } from 'lucide-react';
+import React, { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Bot, Command, KeyRound, Loader2, Sparkles } from 'lucide-react';
+import { openPulseAiCopilotRoom } from '@/lib/pulseAiClient';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useUiStore } from '@/stores/useUiStore';
 import { EmptySculptureStage } from '@/three/SceneStages';
@@ -7,8 +9,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
 export const EmptyChatStage: React.FC = () => {
+  const queryClient = useQueryClient();
+  const [openingAi, setOpeningAi] = useState(false);
   const user = useAuthStore((s) => s.user);
   const setCommandPaletteOpen = useUiStore((s) => s.setCommandPaletteOpen);
+  const openSettings = useUiStore((s) => s.openSettings);
 
   return (
     <div className="relative flex h-full flex-1 flex-col items-center justify-center rounded-2xl glass-panel p-6 text-center overflow-hidden">
@@ -30,7 +35,7 @@ export const EmptyChatStage: React.FC = () => {
           tạo nhóm và trải nghiệm tốc độ cuộn 60fps của Peek.
         </p>
 
-        <div className="pt-2">
+        <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
           <Button
             variant="secondary"
             onClick={() => setCommandPaletteOpen(true)}
@@ -41,6 +46,34 @@ export const EmptyChatStage: React.FC = () => {
             <kbd className="rounded bg-background/80 px-1.5 py-0.5 font-mono text-[11px] border border-border/70">
               Ctrl + K
             </kbd>
+          </Button>
+
+          <Button
+            type="button"
+            disabled={openingAi}
+            onClick={async () => {
+              setOpeningAi(true);
+              await openPulseAiCopilotRoom(queryClient);
+              setOpeningAi(false);
+            }}
+            className="gap-2 rounded-xl px-4"
+          >
+            {openingAi ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Bot className="h-4 w-4" />
+            )}
+            Chat với PulseAI Copilot
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => openSettings('ai')}
+            className="gap-1.5 rounded-xl px-3"
+          >
+            <KeyRound className="h-3.5 w-3.5 text-primary" />
+            Cài đặt Gemini / OpenAI Key
           </Button>
         </div>
       </div>

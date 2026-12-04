@@ -1,34 +1,43 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  AudioLines,
   BarChart3,
+  Bot,
+  Check,
   Coins,
   Dices,
   FileText,
   Gamepad2,
   Image as ImageIcon,
+  Languages,
+  Loader2,
   Mic,
   Paperclip,
   PartyPopper,
   SendHorizontal,
   Smile,
   Sparkles,
+  Square,
   Wand2,
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   UPLOAD_LIMITS,
+  type AiEngineInfo,
+  type AiRewriteMode,
   type FunTextEffect,
   type MessageDTO,
   type RpsMove,
 } from '@pulsechat/shared';
-import { ApiRequestError, messageApi } from '@/lib/api';
+import { ApiRequestError, aiApi, messageApi } from '@/lib/api';
 import { formatBytes } from '@/lib/imageCompress';
 import { getPulseSocket } from '@/lib/socket';
 import { soundFx } from '@/lib/soundFx';
 import { cn } from '@/lib/utils';
 import { useFunStore } from '@/stores/useFunStore';
 import { useSettingsStore } from '@/stores/useSettingsStore';
+import { useUiStore } from '@/stores/useUiStore';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { VoiceRecorderBar } from './VoiceMessage';
@@ -53,6 +62,42 @@ const TEXT_EFFECT_OPTIONS: Array<{ id: FunTextEffect; label: string }> = [
   { id: 'confetti', label: 'Nổ pháo ✨' },
 ];
 
+const REWRITE_MODE_OPTIONS: Array<{ id: AiRewriteMode; label: string }> = [
+  { id: 'polish', label: 'Chuốt mượt' },
+  { id: 'concise', label: 'Ngắn gọn' },
+  { id: 'friendly', label: 'Thân thiện' },
+  { id: 'professional', label: 'Chuyên nghiệp' },
+  { id: 'fix_grammar', label: 'Sửa chính tả' },
+  { id: 'translate_en', label: 'Dịch → Anh' },
+  { id: 'translate_vi', label: 'Dịch → Việt' },
+  { id: 'expand', label: 'Mở rộng ý' },
+];
+
+interface SpeechRecognitionAlternativeLike {
+  transcript: string;
+}
+
+interface SpeechRecognitionResultLike {
+  isFinal: boolean;
+  [index: number]: SpeechRecognitionAlternativeLike | undefined;
+}
+
+interface SpeechRecognitionEventLike {
+  resultIndex: number;
+  results: ArrayLike<SpeechRecognitionResultLike>;
+}
+
+interface SpeechRecognitionInstance {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((ev: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((ev: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
 interface QueuedFile {
   id: string;
   file: File;
@@ -63,6 +108,7 @@ interface QueuedFile {
 interface ComposerProps {
   conversationId: string;
   isGroup: boolean;
+  isAiCopilot?: boolean;
   replyTarget: MessageDTO | null;
   droppedFiles: File[];
   onClearDroppedFiles: () => void;
@@ -81,6 +127,7 @@ interface ComposerProps {
 export const Composer: React.FC<ComposerProps> = ({
   conversationId,
   isGroup,
+  isAiCopilot = false,
   replyTarget,
   droppedFiles,
   onClearDroppedFiles,
@@ -91,6 +138,7 @@ export const Composer: React.FC<ComposerProps> = ({
 }) => {
   const hdUpload = useSettingsStore((s) => s.hdUpload);
   const setHdUpload = useSettingsStore((s) => s.setHdUpload);
+  const openSettings = useUiStore((s) => s.openSettings);
 
   const [text, setText] = useState('');
   const [queued, setQueued] = useState<QueuedFile[]>([]);
@@ -98,6 +146,14 @@ export const Composer: React.FC<ComposerProps> = ({
   const [recordingVoice, setRecordingVoice] = useState(false);
   const [effect, setEffect] = useState<FunTextEffect>('none');
   const [funPopoverOpen, setFunPopoverOpen] = useState(false);
+  const [rewritePopoverOpen, setRewritePopoverOpen] = useState(false);
+  const [rewriting, setRewriting] = useState(false);
+  const [rewritePreview, setRewritePreview] = useState<{
+    result: string;
+    engine: AiEngineInfo;
+  } | null>(null);
+  const [dictating, setDictating] = useState(false);
+  const [interimSpeech, setInterimSpeech] = useState('');
   const [suggestions, setSuggestions] = useState<string[] | null>(null);
   const [loadingSuggest, setLoadingSuggest] = useState(false);
 
@@ -107,6 +163,7 @@ export const Composer: React.FC<ComposerProps> = ({
   const typingTimeoutRef = useRef<number | null>(null);
   const isTypingActiveRef = useRef(false);
   const queuedRef = useRef<QueuedFile[]>([]);
+  const speechRef = useRef<SpeechRecognitionInstance | null>(null);
 
   useEffect(() => {
     queuedRef.current = queued;
@@ -114,7 +171,14 @@ export const Composer: React.FC<ComposerProps> = ({
 
   useEffect(() => {
     setSuggestions(null);
+    setRewritePreview(null);
     setRecordingVoice(false);
+    if (speechRef.current) {
+      speechRef.current.stop();
+      speechRef.current = null;
+    }
+    setDictating(false);
+    setInterimSpeech('');
   }, [conversationId]);
 
   const appendFiles = (files: File[]) => {
@@ -154,6 +218,10 @@ export const Composer: React.FC<ComposerProps> = ({
       if (isTypingActiveRef.current) {
         onTypingSignal(false);
         isTypingActiveRef.current = false;
+      }
+      if (speechRef.current) {
+        speechRef.current.stop();
+        speechRef.current = null;
       }
     };
   }, [onTypingSignal]);
@@ -285,10 +353,115 @@ export const Composer: React.FC<ComposerProps> = ({
     try {
       const res = await messageApi.aiSuggest(conversationId);
       setSuggestions(res.suggestions);
-    } catch {
-      toast.error('Không thể tải gợi ý trả lời');
+    } catch (err) {
+      toast.error(
+        err instanceof ApiRequestError
+          ? err.message
+          : 'Không thể tải gợi ý trả lời',
+      );
     } finally {
       setLoadingSuggest(false);
+    }
+  };
+
+  const handleRewrite = async (mode: AiRewriteMode) => {
+    const trimmed = text.trim();
+    if (!trimmed) {
+      toast.warning('Hãy nhập nội dung vào ô chat trước để AI biên tập');
+      return;
+    }
+    setRewriting(true);
+    setRewritePreview(null);
+    try {
+      const { rewritten } = await aiApi.rewrite({ text: trimmed, mode });
+      setRewritePreview({ result: rewritten.result, engine: rewritten.engine });
+    } catch (err) {
+      toast.error(
+        err instanceof ApiRequestError ? err.message : 'AI không thể xử lý văn bản lúc này',
+        {
+          action: {
+            label: 'Cài đặt AI',
+            onClick: () => openSettings('ai'),
+          },
+        },
+      );
+    } finally {
+      setRewriting(false);
+    }
+  };
+
+  const toggleVoiceDictation = () => {
+    if (dictating) {
+      speechRef.current?.stop();
+      speechRef.current = null;
+      setDictating(false);
+      setInterimSpeech('');
+      return;
+    }
+
+    const win = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionInstance;
+      webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
+    };
+    const Recognition = win.SpeechRecognition || win.webkitSpeechRecognition;
+    if (!Recognition) {
+      toast.warning(
+        'Trình duyệt hiện tại không hỗ trợ nhận diện giọng nói Web Speech API (hãy dùng Chrome hoặc Edge)',
+      );
+      return;
+    }
+
+    const recognition = new Recognition();
+    recognition.lang = 'vi-VN';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+
+    recognition.onresult = (event) => {
+      let finalChunk = '';
+      let interimChunk = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const res = event.results[i];
+        const piece = res[0]?.transcript ?? '';
+        if (res.isFinal) {
+          finalChunk += piece;
+        } else {
+          interimChunk += piece;
+        }
+      }
+      setInterimSpeech(interimChunk.trim());
+      if (finalChunk.trim()) {
+        setText((prev) => {
+          const next = prev.trim() ? `${prev.trimEnd()} ${finalChunk.trim()}` : finalChunk.trim();
+          notifyTyping(next);
+          return next;
+        });
+      }
+    };
+
+    recognition.onerror = (ev) => {
+      if (ev.error === 'not-allowed') {
+        toast.error('Trình duyệt chưa cấp quyền Micro cho nhận diện giọng nói');
+      } else if (ev.error && ev.error !== 'aborted') {
+        toast.warning(`Lỗi nhận diện giọng nói: ${ev.error}`);
+      }
+      setDictating(false);
+      setInterimSpeech('');
+      speechRef.current = null;
+    };
+
+    recognition.onend = () => {
+      setDictating(false);
+      setInterimSpeech('');
+      speechRef.current = null;
+    };
+
+    try {
+      recognition.start();
+      speechRef.current = recognition;
+      setDictating(true);
+      toast.success('Đang nghe giọng nói tiếng Việt...');
+    } catch {
+      toast.error('Không thể bật Micro nhận diện giọng nói');
     }
   };
 
@@ -351,6 +524,29 @@ export const Composer: React.FC<ComposerProps> = ({
               {s}
             </button>
           ))}
+        </div>
+      ) : null}
+
+      {/* Thanh trang thai nhap giong noi AI Voice-to-Text */}
+      {dictating ? (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="h-2 w-2 rounded-full bg-rose-500 animate-ping shrink-0" />
+            <span className="font-semibold text-rose-400 shrink-0">
+              AI Voice-to-Text (vi-VN):
+            </span>
+            <span className="truncate text-muted-foreground italic">
+              {interimSpeech || 'Hãy nói tự nhiên, chữ sẽ tự chèn vào ô chat...'}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={toggleVoiceDictation}
+            className="inline-flex items-center gap-1 rounded-lg bg-rose-500/20 px-2 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/30 cursor-pointer shrink-0"
+          >
+            <Square className="h-3 w-3" />
+            Dừng
+          </button>
         </div>
       ) : null}
 
@@ -634,7 +830,7 @@ export const Composer: React.FC<ComposerProps> = ({
               onClick={() => void handleFetchSuggestions()}
               disabled={loadingSuggest}
               aria-label="Gợi ý trả lời PulseAI"
-              title="PulseAI gợi ý trả lời nhanh"
+              title="PulseAI gợi ý 3 câu trả lời nhanh"
               className={cn(
                 'rounded-xl p-1.5 sm:p-2 transition-colors cursor-pointer',
                 suggestions
@@ -642,7 +838,143 @@ export const Composer: React.FC<ComposerProps> = ({
                   : 'text-muted-foreground hover:bg-accent hover:text-foreground',
               )}
             >
-              <Sparkles className="h-4 w-4" />
+              {loadingSuggest ? (
+                <Loader2 className="h-4 w-4 animate-spin text-primary" />
+              ) : (
+                <Sparkles className="h-4 w-4" />
+              )}
+            </button>
+
+            {/* Menu AI Bien tap & Dich van ban */}
+            <Popover
+              open={rewritePopoverOpen}
+              onOpenChange={(v) => {
+                setRewritePopoverOpen(v);
+                if (!v) setRewritePreview(null);
+              }}
+            >
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="AI Biên tập & Dịch văn bản"
+                  title="PulseAI: Chuốt mượt, đổi giọng văn, sửa chính tả, dịch Anh-Việt"
+                  className={cn(
+                    'rounded-xl p-1.5 sm:p-2 transition-colors cursor-pointer',
+                    rewritePopoverOpen || rewritePreview
+                      ? 'bg-primary/20 text-primary'
+                      : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                  )}
+                >
+                  <Languages className="h-4 w-4" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="w-80 p-3 space-y-3" side="top" align="start">
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-1.5 text-xs font-bold">
+                    <Bot className="h-3.5 w-3.5 text-primary" />
+                    PulseAI Biên tập & Dịch thuật
+                  </span>
+                  {!isAiCopilot ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRewritePopoverOpen(false);
+                        setText((prev) =>
+                          prev.trim().startsWith('@ai ') ? prev : `@ai ${prev}`,
+                        );
+                        textareaRef.current?.focus();
+                      }}
+                      className="rounded-md bg-primary/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-primary hover:bg-primary/25 cursor-pointer"
+                    >
+                      + Chèn @ai
+                    </button>
+                  ) : null}
+                </div>
+
+                <div className="grid grid-cols-2 gap-1.5">
+                  {REWRITE_MODE_OPTIONS.map((opt) => (
+                    <Button
+                      key={opt.id}
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      disabled={rewriting}
+                      onClick={() => void handleRewrite(opt.id)}
+                      className="justify-start text-xs h-8"
+                    >
+                      {opt.label}
+                    </Button>
+                  ))}
+                </div>
+
+                {rewriting ? (
+                  <div className="flex items-center gap-2 rounded-xl border border-primary/25 bg-primary/10 px-3 py-2 text-xs text-primary">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    PulseAI đang biên tập...
+                  </div>
+                ) : rewritePreview ? (
+                  <div className="space-y-2 rounded-xl border border-primary/35 bg-background/70 p-2.5 text-xs">
+                    <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                      <span className="font-semibold text-primary">Kết quả gợi ý</span>
+                      <span className="font-mono">{rewritePreview.engine.model}</span>
+                    </div>
+                    <p className="whitespace-pre-wrap leading-relaxed text-foreground">
+                      {rewritePreview.result}
+                    </p>
+                    <div className="flex justify-end gap-1.5 pt-1">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-[11px]"
+                        onClick={() => {
+                          setText(rewritePreview.result);
+                          notifyTyping(rewritePreview.result);
+                          setRewritePopoverOpen(false);
+                          setRewritePreview(null);
+                          textareaRef.current?.focus();
+                        }}
+                      >
+                        <Check className="h-3 w-3" />
+                        Thay vào ô chat
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="h-7 text-[11px]"
+                        onClick={() => {
+                          const contentToSend = rewritePreview.result;
+                          setRewritePopoverOpen(false);
+                          setRewritePreview(null);
+                          void handleSend(contentToSend);
+                        }}
+                      >
+                        Gửi ngay
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-muted-foreground">
+                    Nhập nháp vài chữ vào ô chat rồi chọn kiểu biến hóa ở trên.
+                  </p>
+                )}
+              </PopoverContent>
+            </Popover>
+
+            {/* Nut Speech-to-Text tieng Viet */}
+            <button
+              type="button"
+              onClick={toggleVoiceDictation}
+              aria-label="Nhập văn bản bằng giọng nói tiếng Việt"
+              title="AI Voice-to-Text: Nói tiếng Việt chuyển thành chữ"
+              className={cn(
+                'rounded-xl p-1.5 sm:p-2 transition-colors cursor-pointer',
+                dictating
+                  ? 'bg-rose-500/20 text-rose-400 ring-1 ring-rose-500/50 animate-pulse'
+                  : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+              )}
+            >
+              <AudioLines className="h-4 w-4" />
             </button>
 
             <button
@@ -698,7 +1030,11 @@ export const Composer: React.FC<ComposerProps> = ({
             }}
             onPaste={handlePaste}
             onKeyDown={handleKeyDown}
-            placeholder="Nhắn tin, dán ảnh Ctrl+V, hoặc ```code```..."
+            placeholder={
+              isAiCopilot
+                ? 'Hỏi PulseAI Copilot bất kỳ điều gì (code, tóm tắt, dịch...)'
+                : 'Nhắn tin, gõ @ai để gọi AI, dán ảnh Ctrl+V, hoặc ```code```...'
+            }
             className="max-h-32 min-h-[36px] flex-1 resize-none bg-transparent py-1.5 text-sm outline-none placeholder:text-muted-foreground custom-scrollbar"
           />
 

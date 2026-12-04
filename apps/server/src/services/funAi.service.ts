@@ -4,6 +4,7 @@ import {
   MESSAGE_STATUSES,
   MESSAGE_TYPES,
   RPS_MOVES,
+  type AiEngineInfo,
   type AiSummaryDTO,
   type MessageDTO,
   type RpsGameMetadata,
@@ -16,14 +17,12 @@ import {
   emitConversationSummaries,
   requireParticipant,
 } from './conversation.service';
+import type { RuntimeAiConfig } from './llm.service';
 import { presenceService } from './presence.service';
-
-const STOP_WORDS = new Set([
-  'của', 'và', 'là', 'có', 'không', 'được', 'cho', 'với', 'này', 'đó', 'một',
-  'những', 'các', 'để', 'trong', 'từ', 'khi', 'như', 'về', 'thì', 'mà', 'cũng',
-  'rồi', 'đã', 'đang', 'sẽ', 'nhé', 'nha', 'ơi', 'ạ', 'mình', 'tớ', 'cậu', 'bạn',
-  'em', 'anh', 'chị', 'vậy', 'nên', 'vì', 'nếu', 'hay', 'hoặc', 'gì', 'sao', 'đâu',
-]);
+import {
+  suggestQuickRepliesWithAi,
+  summarizeConversationWithAi,
+} from './pulseAi.service';
 
 function resolveRpsWinner(
   challengerId: string,
@@ -295,153 +294,24 @@ export async function playRpsChallenge(params: {
 export async function summarizeConversation(
   conversationId: string,
   userId: string,
+  runtime?: RuntimeAiConfig,
 ): Promise<AiSummaryDTO> {
-  await requireParticipant(conversationId, userId);
-
-  const recent = await prisma.message.findMany({
-    where: {
-      conversationId,
-      isRecalled: false,
-      deletions: { none: { userId } },
-    },
-    include: {
-      sender: { select: { displayName: true } },
-      attachments: { select: { kind: true, fileName: true } },
-    },
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    take: 60,
-  });
-
-  const chronological = [...recent].reverse();
-  const speakerCounts = new Map<string, number>();
-  const wordFreq = new Map<string, number>();
-  const questions: string[] = [];
-  const actions: string[] = [];
-  let imageCount = 0;
-  let fileCount = 0;
-  let audioCount = 0;
-
-  for (const m of chronological) {
-    speakerCounts.set(m.sender.displayName, (speakerCounts.get(m.sender.displayName) ?? 0) + 1);
-    for (const att of m.attachments) {
-      if (att.kind === 'IMAGE') imageCount += 1;
-      else if (att.kind === 'AUDIO') audioCount += 1;
-      else fileCount += 1;
-    }
-    if (m.type !== MESSAGE_TYPES.TEXT || !m.content.trim()) continue;
-    const text = m.content.trim();
-
-    if (text.includes('?') && questions.length < 3) {
-      questions.push(`${m.sender.displayName}: "${text.slice(0, 95)}"`);
-    }
-    if (
-      /\b(nhớ|cần|chốt|hẹn|nộp|kiểm tra|test|review|deadline|làm|fix)\b/i.test(text) &&
-      actions.length < 4
-    ) {
-      actions.push(`${m.sender.displayName}: ${text.slice(0, 105)}`);
-    }
-
-    const tokens = text
-      .toLowerCase()
-      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-      .split(/\s+/)
-      .filter((w) => w.length >= 3 && !STOP_WORDS.has(w) && !/^\d+$/.test(w));
-
-    for (const tk of tokens) {
-      wordFreq.set(tk, (wordFreq.get(tk) ?? 0) + 1);
-    }
-  }
-
-  const topSpeakers = Array.from(speakerCounts.entries())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 3)
-    .map(([name, cnt]) => `${name} (${cnt} tin)`)
-    .join(', ');
-
-  const topKeywords = Array.from(wordFreq.entries())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 6)
-    .map(([word]) => word);
-
-  const summaryBullets: string[] = [];
-  if (chronological.length === 0) {
-    summaryBullets.push('Cuộc trò chuyện chưa có đủ dữ liệu để tóm tắt.');
-  } else {
-    summaryBullets.push(
-      `Đã phân tích ${chronological.length} tin nhắn gần nhất; thành viên tương tác nổi bật: ${topSpeakers || '—'}.`,
-    );
-    if (imageCount + fileCount + audioCount > 0) {
-      summaryBullets.push(
-        `Đã chia sẻ ${imageCount} hình ảnh, ${fileCount} tệp tài liệu và ${audioCount} tin nhắn thoại.`,
-      );
-    }
-    if (questions.length > 0) {
-      summaryBullets.push(`Câu hỏi nổi bật: ${questions[0]}`);
-    }
-    const latestMeaningful = [...chronological]
-      .reverse()
-      .find((m) => m.type === MESSAGE_TYPES.TEXT && m.content.trim().length > 8);
-    if (latestMeaningful) {
-      summaryBullets.push(
-        `Diễn biến mới nhất (${latestMeaningful.sender.displayName}): "${latestMeaningful.content.slice(0, 100)}"`,
-      );
-    }
-  }
-
-  return {
-    messageCountAnalyzed: chronological.length,
-    summaryBullets,
-    topKeywords,
-    actionItems: actions,
-    generatedAt: new Date().toISOString(),
-  };
+  return summarizeConversationWithAi(conversationId, userId, runtime);
 }
 
 export async function suggestQuickReplies(
   conversationId: string,
   userId: string,
+  runtime?: RuntimeAiConfig,
 ): Promise<string[]> {
-  await requireParticipant(conversationId, userId);
+  const { suggestions } = await suggestQuickRepliesWithAi(conversationId, userId, runtime);
+  return suggestions;
+}
 
-  const recent = await prisma.message.findMany({
-    where: {
-      conversationId,
-      isRecalled: false,
-      deletions: { none: { userId } },
-    },
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    take: 5,
-    select: { senderId: true, type: true, content: true },
-  });
-
-  const lastIncoming = recent.find((m) => m.senderId !== userId) ?? recent[0];
-  if (!lastIncoming) {
-    return ['Chào bạn, hôm nay tiến độ thế nào rồi?', 'Rất vui được kết nối trên Peek! ✨', 'Khi nào rảnh trao đổi chút nhé 👍'];
-  }
-
-  const txt = lastIncoming.content.toLowerCase();
-
-  if (lastIncoming.type === MESSAGE_TYPES.IMAGE) {
-    return ['Ảnh nét quá, mình nhận được rồi nhé! 👌', 'Để mình xem chi tiết ảnh này ngay 🔍', 'Chuẩn bài luôn, cảm ơn bạn 🔥'];
-  }
-  if (lastIncoming.type === MESSAGE_TYPES.AUDIO) {
-    return ['Mình vừa nghe tin nhắn thoại rồi nha 🎧', 'Okie bạn, nhất trí luôn! 👍', 'Chờ mình xíu mình ghi âm lại nhé 🎙️'];
-  }
-  if (lastIncoming.type === MESSAGE_TYPES.FILE) {
-    return ['Mình đã tải tệp về để kiểm tra rồi 📄', 'Cảm ơn đã gửi tài liệu nhé! ✅', 'File chuẩn rồi đó bạn 👍'];
-  }
-  if (txt.includes('```') || txt.includes('code') || txt.includes('bug') || txt.includes('lỗi')) {
-    return ['Để mình review đoạn code này xem sao 💻', 'Bạn thử kiểm tra lại log xem có báo dòng nào không?', 'Đoạn logic này hợp lý rồi đó! ✅'];
-  }
-  if (txt.includes('họp') || txt.includes('lịch') || txt.includes('mấy giờ') || txt.includes('khi nào')) {
-    return ['Mình rảnh lúc 20h tối nay nhé! ⏰', 'Chốt giờ đó luôn cho gọn bạn ơi 👍', 'Tạo bình chọn nhóm để mọi người tick lịch nha 🗳️'];
-  }
-  if (txt.includes('cảm ơn') || txt.includes('thanks') || txt.includes('tuyệt')) {
-    return ['Không có chi đâu nè! ✨', 'Cùng nhau hoàn thành xuất sắc nha 🚀', 'Chúc bạn một ngày năng suất 💯'];
-  }
-  if (txt.includes('?')) {
-    return ['Đúng rồi bạn ơi! 👍', 'Chờ mình 2 phút kiểm tra lại rồi báo ngay nhé ⏳', 'Mình thấy phương án đó khả thi nhất đó 🔥'];
-  }
-
-  return ['Okie bạn nhé! 👍', 'Nhất trí luôn, triển khai ngay thôi 🚀', 'Chuẩn quá, thả tim cái nè ❤️'];
+export async function suggestQuickRepliesWithEngine(
+  conversationId: string,
+  userId: string,
+  runtime?: RuntimeAiConfig,
+): Promise<{ suggestions: string[]; engine: AiEngineInfo }> {
+  return suggestQuickRepliesWithAi(conversationId, userId, runtime);
 }

@@ -2,11 +2,14 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   AlertCircle,
+  Bot,
   Check,
   CheckCheck,
+  Copy,
   Download,
   FileText,
   Forward,
+  Languages,
   Loader2,
   Pencil,
   Pin,
@@ -18,16 +21,21 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import {
   REACTION_EMOJIS,
   RECALL_WINDOW_MS,
+  type AiMessageAction,
+  type AiMessageInsightDTO,
   type AttachmentDTO,
   type FunTextEffect,
   type MessageDTO,
   type ReactionEmoji,
 } from '@pulsechat/shared';
+import { ApiRequestError, messageApi } from '@/lib/api';
 import { formatBytes } from '@/lib/imageCompress';
 import { cn, formatShortTime, resolveAssetUrl } from '@/lib/utils';
+import { useUiStore } from '@/stores/useUiStore';
 import { UserAvatar } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -99,6 +107,13 @@ function renderStatusBadge(status: MessageDTO['status'], onRetry: () => void) {
   }
 }
 
+const MESSAGE_AI_ACTIONS: Array<{ id: AiMessageAction; label: string }> = [
+  { id: 'translate_vi', label: 'Dịch → Tiếng Việt' },
+  { id: 'translate_en', label: 'Dịch → Tiếng Anh' },
+  { id: 'explain', label: 'Giải thích ý & Code' },
+  { id: 'extract_tasks', label: 'Trích xuất đầu việc' },
+];
+
 export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(
   ({
     message,
@@ -121,6 +136,9 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(
     const [editing, setEditing] = useState(false);
     const [editText, setEditText] = useState(message.content);
     const [savingEdit, setSavingEdit] = useState(false);
+    const [aiPopoverOpen, setAiPopoverOpen] = useState(false);
+    const [analyzingAi, setAnalyzingAi] = useState(false);
+    const [aiInsight, setAiInsight] = useState<AiMessageInsightDTO | null>(null);
 
     if (message.type === 'SYSTEM') {
       return (
@@ -153,10 +171,45 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(
       message.type !== 'GAME';
 
     const effect = (message.metadata?.effect as FunTextEffect | undefined) ?? 'none';
+    const isAiBot = Boolean(message.metadata?.isAiBot);
+    const aiModelLabel =
+      typeof message.metadata?.aiModel === 'string'
+        ? message.metadata.aiModel
+        : null;
     const forwardedFrom =
       typeof message.metadata?.forwardedFrom === 'string'
         ? message.metadata.forwardedFrom
         : null;
+
+    const canAnalyzeAi =
+      !message.isRecalled &&
+      message.type === 'TEXT' &&
+      message.content.trim().length > 0 &&
+      message.status !== 'SENDING' &&
+      message.status !== 'FAILED';
+
+    const handleAnalyzeMessage = async (action: AiMessageAction) => {
+      setAiPopoverOpen(false);
+      setAnalyzingAi(true);
+      try {
+        const res = await messageApi.aiAnalyzeMessage(message.id, action);
+        setAiInsight(res.insight);
+      } catch (err) {
+        toast.error(
+          err instanceof ApiRequestError
+            ? err.message
+            : 'PulseAI không thể phân tích tin nhắn này',
+          {
+            action: {
+              label: 'Cài đặt AI',
+              onClick: () => useUiStore.getState().openSettings('ai'),
+            },
+          },
+        );
+      } finally {
+        setAnalyzingAi(false);
+      }
+    };
 
     const imageAttachments = message.attachments.filter((a) => a.kind === 'IMAGE');
     const audioAttachments = message.attachments.filter((a) => a.kind === 'AUDIO');
@@ -191,12 +244,18 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(
         {!isMe ? (
           <div className="w-8 shrink-0 flex items-end pb-1">
             {isLastInGroup ? (
-              <UserAvatar
-                name={message.sender.displayName}
-                avatarUrl={message.sender.avatarUrl}
-                seed={message.sender.id}
-                size="sm"
-              />
+              isAiBot ? (
+                <div className="accent-gradient accent-glow flex h-8 w-8 items-center justify-center rounded-full text-white shadow-sm">
+                  <Bot className="h-4 w-4" />
+                </div>
+              ) : (
+                <UserAvatar
+                  name={message.sender.displayName}
+                  avatarUrl={message.sender.avatarUrl}
+                  seed={message.sender.id}
+                  size="sm"
+                />
+              )
             ) : null}
           </div>
         ) : null}
@@ -207,10 +266,16 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(
             isMe ? 'items-end' : 'items-start',
           )}
         >
-          {!isMe && isGroup && isFirstInGroup ? (
-            <span className="mb-1 ml-1 text-[11px] font-medium text-muted-foreground">
-              {message.sender.displayName}
-            </span>
+          {!isMe && (isGroup || isAiBot) && isFirstInGroup ? (
+            <div className="mb-1 ml-1 flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+              <span>{message.sender.displayName}</span>
+              {isAiBot ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-primary">
+                  <Sparkles className="h-2.5 w-2.5" />
+                  {aiModelLabel || 'AI'}
+                </span>
+              ) : null}
+            </div>
           ) : null}
 
           <div
@@ -240,7 +305,9 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(
                       ? 'accent-gradient text-white ring-2 ring-amber-300/70 shadow-lg'
                       : isMe
                         ? 'accent-gradient accent-glow text-white shadow-md'
-                        : 'bg-card/85 text-foreground border border-border/80 backdrop-blur-md',
+                        : isAiBot
+                          ? 'bg-card/90 text-foreground border border-primary/40 shadow-md backdrop-blur-md'
+                          : 'bg-card/85 text-foreground border border-border/80 backdrop-blur-md',
                 isHighlighted && 'ring-2 ring-primary ring-offset-2 ring-offset-background',
               )}
             >
@@ -441,6 +508,72 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(
                   message.type !== 'AUDIO' ? (
                     <MessageMarkdown content={message.content} isMe={isMe} />
                   ) : null}
+
+                  {/* The ket qua AI phan tich / dich inline */}
+                  {analyzingAi ? (
+                    <div
+                      className={cn(
+                        'mt-2 flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px]',
+                        isMe
+                          ? 'bg-black/25 text-white/90'
+                          : 'bg-primary/10 text-primary border border-primary/25',
+                      )}
+                    >
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      PulseAI đang phân tích tin nhắn...
+                    </div>
+                  ) : aiInsight ? (
+                    <div
+                      className={cn(
+                        'mt-2 rounded-xl p-2.5 text-xs space-y-1.5',
+                        isMe
+                          ? 'bg-black/25 text-white/95 border border-white/20'
+                          : 'bg-background/70 text-foreground border border-primary/35',
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[10px]">
+                        <span className="inline-flex items-center gap-1 font-bold text-primary">
+                          <Sparkles className="h-2.5 w-2.5" />
+                          PulseAI · {aiInsight.engine.model}
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const fullText = [
+                                aiInsight.result,
+                                ...(aiInsight.bullets || []).map((b) => `- ${b}`),
+                              ].join('\n');
+                              void navigator.clipboard?.writeText(fullText);
+                              toast.success('Đã sao chép kết quả AI');
+                            }}
+                            aria-label="Sao chép kết quả AI"
+                            className="rounded p-0.5 opacity-75 hover:opacity-100 cursor-pointer"
+                          >
+                            <Copy className="h-3 w-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setAiInsight(null)}
+                            aria-label="Đóng thẻ AI"
+                            className="rounded p-0.5 opacity-75 hover:opacity-100 cursor-pointer"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      </div>
+                      <p className="whitespace-pre-wrap leading-relaxed">
+                        {aiInsight.result}
+                      </p>
+                      {aiInsight.bullets && aiInsight.bullets.length > 0 ? (
+                        <ul className="list-disc pl-4 space-y-0.5 opacity-95">
+                          {aiInsight.bullets.map((b, i) => (
+                            <li key={i}>{b}</li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </>
               )}
             </motion.div>
@@ -482,6 +615,36 @@ export const MessageBubble: React.FC<MessageBubbleProps> = React.memo(
                 >
                   <Reply className="h-3.5 w-3.5" />
                 </button>
+
+                {canAnalyzeAi ? (
+                  <Popover open={aiPopoverOpen} onOpenChange={setAiPopoverOpen}>
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label="Phân tích tin nhắn với PulseAI"
+                        title="AI: Dịch, giải thích, trích việc cần làm"
+                        className="rounded-full p-1 text-muted-foreground hover:bg-primary/20 hover:text-primary cursor-pointer"
+                      >
+                        <Languages className="h-3.5 w-3.5" />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-48 p-1.5 space-y-1" side="top">
+                      <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                        PulseAI Tin nhắn
+                      </div>
+                      {MESSAGE_AI_ACTIONS.map((act) => (
+                        <button
+                          key={act.id}
+                          type="button"
+                          onClick={() => void handleAnalyzeMessage(act.id)}
+                          className="flex w-full items-center rounded-lg px-2.5 py-1.5 text-left text-xs hover:bg-primary/15 hover:text-primary transition-colors cursor-pointer"
+                        >
+                          {act.label}
+                        </button>
+                      ))}
+                    </PopoverContent>
+                  </Popover>
+                ) : null}
 
                 {canForward ? (
                   <button

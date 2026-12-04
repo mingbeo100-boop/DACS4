@@ -120,3 +120,28 @@ export const UPLOAD_LIMITS = {
   THUMB_QUALITY: 72,
   AVATAR_SIZE: 256,
 } as const;
+
+export const AI_BOT_EMAIL = 'pulseai@peek.bot';
+
+export const AI_PROVIDERS = ['auto', 'gemini', 'openai'] as const;
+export type AiProvider = (typeof AI_PROVIDERS)[number];
+
+export const AI_REWRITE_MODES = [
+  'polish',
+  'concise',
+  'friendly',
+  'professional',
+  'fix_grammar',
+  'translate_en',
+  'translate_vi',
+  'expand',
+] as const;
+export type AiRewriteMode = (typeof AI_REWRITE_MODES)[number];
+
+export const AI_MESSAGE_ACTIONS = [
+  'translate_vi',
+  'translate_en',
+  'explain',
+  'extract_tasks',
+] as const;
+export type AiMessageAction = (typeof AI_MESSAGE_ACTIONS)[number];

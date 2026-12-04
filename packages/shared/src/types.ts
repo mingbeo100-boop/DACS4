@@ -1,4 +1,7 @@
 import type {
+  AiMessageAction,
+  AiProvider,
+  AiRewriteMode,
   AttachmentKind,
   ConversationType,
   FriendshipStatus,
@@ -181,12 +184,79 @@ export interface PinnedMessageDTO {
   message: MessageDTO;
 }
 
+export interface AiEngineInfo {
+  provider: 'gemini' | 'openai' | 'local';
+  model: string;
+  isLiveLlm: boolean;
+}
+
+export interface AiSentimentDTO {
+  label: 'Tích cực' | 'Hài hòa' | 'Tập trung' | 'Cần chú ý';
+  score: number;
+  note: string;
+}
+
 export interface AiSummaryDTO {
   messageCountAnalyzed: number;
   summaryBullets: string[];
   topKeywords: string[];
   actionItems: string[];
+  sentiment?: AiSentimentDTO;
+  engine?: AiEngineInfo;
   generatedAt: string;
+}
+
+export interface AiStatusDTO {
+  hasServerGeminiKey: boolean;
+  hasServerOpenaiKey: boolean;
+  defaultProvider: AiProvider | 'local';
+  defaultGeminiModel: string;
+  defaultOpenaiModel: string;
+}
+
+export interface AiTestResultDTO {
+  ok: boolean;
+  provider: 'gemini' | 'openai';
+  model: string;
+  latencyMs: number;
+  message: string;
+}
+
+export interface AiRewriteResultDTO {
+  result: string;
+  mode: AiRewriteMode;
+  engine: AiEngineInfo;
+}
+
+export interface AiMessageInsightDTO {
+  messageId: string;
+  action: AiMessageAction;
+  result: string;
+  bullets?: string[];
+  engine: AiEngineInfo;
+}
+
+export interface AiAskResultDTO {
+  answer: string;
+  referencedMessageIds: string[];
+  engine: AiEngineInfo;
+}
+
+export interface AiGeneratedPollDTO {
+  question: string;
+  options: string[];
+  allowMultiple: boolean;
+  engine: AiEngineInfo;
+}
+
+export interface AiSuggestResultDTO {
+  suggestions: string[];
+  engine: AiEngineInfo;
+}
+
+export interface AiChatResultDTO {
+  replyMessage: MessageDTO;
+  engine: AiEngineInfo;
 }
 
 export interface ApiErrorPayload {

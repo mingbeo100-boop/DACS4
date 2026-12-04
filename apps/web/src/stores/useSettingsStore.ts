@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { AccentThemeId, GraphicsMode } from '@pulsechat/shared';
+import type { AccentThemeId, AiProvider, GraphicsMode } from '@pulsechat/shared';
 import { hasWebGLSupport } from '@/lib/webglSupport';
 
 export type ThemeMode = 'dark' | 'light';
@@ -12,6 +12,9 @@ interface SettingsState {
   showPerformanceHud: boolean;
   hdUpload: boolean;
   soundEnabled: boolean;
+  aiProvider: AiProvider;
+  aiApiKey: string;
+  aiModel: string;
   ambientPulseTick: number;
   webglSupported: boolean;
   setThemeMode: (mode: ThemeMode) => void;
@@ -22,6 +25,9 @@ interface SettingsState {
   setShowPerformanceHud: (show: boolean) => void;
   setHdUpload: (hd: boolean) => void;
   setSoundEnabled: (enabled: boolean) => void;
+  setAiProvider: (provider: AiProvider) => void;
+  setAiApiKey: (key: string) => void;
+  setAiModel: (model: string) => void;
   triggerAmbientPulse: () => void;
 }
 
@@ -36,6 +42,9 @@ export const useSettingsStore = create<SettingsState>()(
       showPerformanceHud: false,
       hdUpload: false,
       soundEnabled: true,
+      aiProvider: 'auto',
+      aiApiKey: '',
+      aiModel: '',
       ambientPulseTick: 0,
       webglSupported: initialWebGL,
 
@@ -61,6 +70,9 @@ export const useSettingsStore = create<SettingsState>()(
       setShowPerformanceHud: (showPerformanceHud) => set({ showPerformanceHud }),
       setHdUpload: (hdUpload) => set({ hdUpload }),
       setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
+      setAiProvider: (aiProvider) => set({ aiProvider }),
+      setAiApiKey: (aiApiKey) => set({ aiApiKey }),
+      setAiModel: (aiModel) => set({ aiModel }),
       triggerAmbientPulse: () =>
         set((s) => ({ ambientPulseTick: s.ambientPulseTick + 1 })),
     }),
@@ -73,6 +85,9 @@ export const useSettingsStore = create<SettingsState>()(
         showPerformanceHud: state.showPerformanceHud,
         hdUpload: state.hdUpload,
         soundEnabled: state.soundEnabled,
+        aiProvider: state.aiProvider,
+        aiApiKey: state.aiApiKey,
+        aiModel: state.aiModel,
       }),
     },
   ),

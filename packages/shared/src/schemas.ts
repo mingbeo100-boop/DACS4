@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import {
+  AI_MESSAGE_ACTIONS,
+  AI_REWRITE_MODES,
   FUN_TEXT_EFFECTS,
   MESSAGE_TYPES,
   REACTION_EMOJIS,
@@ -175,4 +177,48 @@ export const pinMessageSchema = z.object({
 
 export const markReadSchema = z.object({
   messageId: z.string().min(1),
+});
+
+export const aiAskSchema = z.object({
+  question: z
+    .string()
+    .trim()
+    .min(2, 'Câu hỏi cần ít nhất 2 ký tự')
+    .max(500, 'Câu hỏi tối đa 500 ký tự'),
+});
+
+export const aiRewriteSchema = z.object({
+  text: z
+    .string()
+    .trim()
+    .min(1, 'Vui lòng nhập nội dung cần AI xử lý')
+    .max(4000, 'Nội dung tối đa 4000 ký tự'),
+  mode: z.enum(AI_REWRITE_MODES),
+});
+
+export const aiMessageAnalyzeSchema = z.object({
+  action: z.enum(AI_MESSAGE_ACTIONS),
+});
+
+export const aiChatSchema = z.object({
+  prompt: z
+    .string()
+    .trim()
+    .min(1, 'Nội dung hỏi PulseAI không được để trống')
+    .max(2000, 'Câu hỏi tối đa 2000 ký tự'),
+  replyToId: z.string().min(1).nullable().optional(),
+});
+
+export const aiGeneratePollSchema = z.object({
+  topic: z
+    .string()
+    .trim()
+    .min(2, 'Chủ đề tạo bình chọn tối thiểu 2 ký tự')
+    .max(200, 'Chủ đề tối đa 200 ký tự'),
+});
+
+export const aiTestConnectionSchema = z.object({
+  provider: z.enum(['gemini', 'openai']),
+  apiKey: z.string().trim().min(8, 'API Key quá ngắn'),
+  model: z.string().trim().min(2).max(120).optional(),
 });

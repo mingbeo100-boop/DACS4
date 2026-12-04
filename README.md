@@ -28,7 +28,11 @@
 - **Gọi Thoại & Video Call 1-1 (WebRTC + Socket.IO Signaling):** Hỗ trợ tắt/bật Mic, tắt/bật Camera, chia sẻ màn hình (`Screen Share`) và lưu lịch sử thời lượng cuộc gọi.
 - **Tin nhắn thoại (Voice Note + Sóng âm):** Thu âm trực tiếp trên trình duyệt kèm thanh sóng âm live, phát lại tốc độ `1x / 1.5x / 2x`.
 - **Chỉnh sửa tin nhắn, Chuyển tiếp đa hội thoại & Markdown Code Block:** Hỗ trợ khối code kèm nút Copy nhanh, in đậm/nghiêng/link tự động.
-- **Bình chọn nhóm realtime (`Group Poll`) & PulseAI:** Tạo khảo sát 1 hoặc nhiều đáp án cập nhật phần trăm trực tiếp; trợ lý **PulseAI** tóm tắt hội thoại và gợi ý 3 câu trả lời nhanh theo ngữ cảnh tiếng Việt.
+- **Bình chọn nhóm realtime (`Group Poll`) & PulseAI 2.0 (Gemini / OpenAI + Hybrid Local):**
+  - **Phòng chat 1-1 PulseAI Copilot & `@ai`:** Chat trực tiếp với PulseAI Copilot hoặc gõ `@ai <câu hỏi>` ngay trong bất kỳ nhóm/DM nào để AI đọc ngữ cảnh và phản hồi Markdown tức thì.
+  - **Cấu hình LLM thật (`Gemini` / `OpenAI`):** Nhập `GEMINI_API_KEY` / `OPENAI_API_KEY` trong `apps/server/.env` hoặc ngay trong tab **Cài đặt → PulseAI & LLM** (kèm nút **Kiểm tra kết nối AI** đo latency).
+  - **AI Biên tập (`AI Rewrite`), Dịch & Voice-to-Text:** Chuốt mượt, rút gọn, đổi giọng chuyên nghiệp/thân thiện, sửa chính tả, dịch Anh-Việt trên `Composer` + nhập liệu giọng nói tiếng Việt (`Web Speech API`).
+  - **AI trên từng Tin nhắn, Hỏi đáp lịch sử & Tạo Poll:** Dịch/giải thích code/trích đầu việc ngay trên bong bóng tin nhắn; tóm tắt + đo sắc thái hội thoại + hỏi đáp ngữ cảnh có link nhảy tới tin gốc; tự động gợi ý Poll theo chủ đề; gợi ý 3 câu trả lời nhanh.
 - **Tính năng vui nhộn:**
   - **Chọc nhẹ (`Nudge`)** làm rung màn hình kèm âm thanh & nháy sáng Shader 3D.
   - **Pháo hoa & Mưa Emoji theo từ khóa** (`chúc mừng`, `sinh nhật`, `❤️`, `🔥`...) hoặc thả **Bão Emoji** 60fps.

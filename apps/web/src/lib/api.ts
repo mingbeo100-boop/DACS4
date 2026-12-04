@@ -1,5 +1,15 @@
 import type {
+  AiAskResultDTO,
+  AiChatResultDTO,
+  AiEngineInfo,
+  AiGeneratedPollDTO,
+  AiMessageAction,
+  AiMessageInsightDTO,
+  AiRewriteMode,
+  AiRewriteResultDTO,
+  AiStatusDTO,
   AiSummaryDTO,
+  AiTestResultDTO,
   ApiResponse,
   AttachmentDTO,
   ConversationParticipantDTO,
@@ -14,6 +24,7 @@ import type {
   UserSearchResult,
 } from '@pulsechat/shared';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useSettingsStore } from '@/stores/useSettingsStore';
 
 export class ApiRequestError extends Error {
   public readonly code: string;
@@ -34,10 +45,19 @@ async function request<T>(
 ): Promise<T> {
   const token = useAuthStore.getState().token;
   const isFormData = options.body instanceof FormData;
+  const isAiPath = path.startsWith('/ai') || path.includes('/ai-');
+  const { aiProvider, aiApiKey, aiModel } = useSettingsStore.getState();
 
   const headers: HeadersInit = {
     ...(!isFormData && options.body ? { 'Content-Type': 'application/json' } : {}),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(isAiPath
+      ? {
+          'x-ai-provider': aiProvider,
+          ...(aiApiKey.trim() ? { 'x-ai-key': aiApiKey.trim() } : {}),
+          ...(aiModel.trim() ? { 'x-ai-model': aiModel.trim() } : {}),
+        }
+      : {}),
     ...(options.headers || {}),
   };
 
@@ -292,7 +312,32 @@ export const messageApi = {
       method: 'POST',
     }),
   aiSuggest: (conversationId: string) =>
-    request<{ suggestions: string[] }>(`/conversations/${conversationId}/ai-suggest`),
+    request<{ suggestions: string[]; engine?: AiEngineInfo }>(
+      `/conversations/${conversationId}/ai-suggest`,
+    ),
+  aiChat: (
+    conversationId: string,
+    payload: { prompt: string; replyToId?: string | null },
+  ) =>
+    request<AiChatResultDTO>(`/conversations/${conversationId}/ai-chat`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  aiAsk: (conversationId: string, question: string) =>
+    request<{ result: AiAskResultDTO }>(`/conversations/${conversationId}/ai-ask`, {
+      method: 'POST',
+      body: JSON.stringify({ question }),
+    }),
+  aiPoll: (conversationId: string, topic: string) =>
+    request<{ draft: AiGeneratedPollDTO }>(`/conversations/${conversationId}/ai-poll`, {
+      method: 'POST',
+      body: JSON.stringify({ topic }),
+    }),
+  aiAnalyzeMessage: (messageId: string, action: AiMessageAction) =>
+    request<{ insight: AiMessageInsightDTO }>(`/messages/${messageId}/ai-analyze`, {
+      method: 'POST',
+      body: JSON.stringify({ action }),
+    }),
   recall: (messageId: string) =>
     request<{ messageId: string; recalledAt: string }>(
       `/messages/${messageId}/recall`,
@@ -329,6 +374,28 @@ export const uploadApi = {
       },
     );
   },
+};
+
+export const aiApi = {
+  status: () => request<{ status: AiStatusDTO }>('/ai/status'),
+  test: (payload: {
+    provider: 'gemini' | 'openai';
+    apiKey: string;
+    model?: string;
+  }) =>
+    request<{ result: AiTestResultDTO }>('/ai/test', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  rewrite: (payload: { text: string; mode: AiRewriteMode }) =>
+    request<{ rewritten: AiRewriteResultDTO }>('/ai/rewrite', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  openCopilotChat: () =>
+    request<{ conversation: ConversationSummaryDTO }>('/ai/copilot-chat', {
+      method: 'POST',
+    }),
 };
 
 export { request as apiRequest };

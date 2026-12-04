@@ -4,15 +4,16 @@ import http from 'node:http';
 import path from 'node:path';
 import sharp from 'sharp';
 import { io as ioClient, type Socket } from 'socket.io-client';
-import type {
-  ApiResponse,
-  ClientToServerEvents,
-  ConversationSummaryDTO,
-  FriendshipDTO,
-  MessageDTO,
-  PinnedMessageDTO,
-  ServerToClientEvents,
-  UploadedAttachmentInput,
+import {
+  AI_BOT_EMAIL,
+  type ApiResponse,
+  type ClientToServerEvents,
+  type ConversationSummaryDTO,
+  type FriendshipDTO,
+  type MessageDTO,
+  type PinnedMessageDTO,
+  type ServerToClientEvents,
+  type UploadedAttachmentInput,
 } from '@pulsechat/shared';
 import { createApp } from '../app';
 import { env } from '../config/env';
@@ -535,7 +536,96 @@ async function run() {
       assert.equal(aiSug.status, 200);
       assert.equal(aiSug.json.data!.suggestions.length, 3);
 
-      console.log('✓ 7. Edit, Forward, Audio Upload, Group Poll+Vote, Dice, Secret RPS & PulseAI OK');
+      // PulseAI 2.0 Suite: status, rewrite, analyze message, AI Q&A, AI Poll, Copilot room & @ai reply
+      const aiStatus = await apiJson<{ status: { defaultGeminiModel: string } }>(
+        baseUrl,
+        '/api/v1/ai/status',
+        { token: minh.token },
+      );
+      assert.equal(aiStatus.status, 200);
+      assert(aiStatus.json.data!.status.defaultGeminiModel.length > 0);
+
+      const aiRewrite = await apiJson<{ rewritten: { result: string; mode: string } }>(
+        baseUrl,
+        '/api/v1/ai/rewrite',
+        {
+          method: 'POST',
+          token: minh.token,
+          body: { text: 'tối nay họp nhóm kiểm tra build nhé', mode: 'professional' },
+        },
+      );
+      assert.equal(aiRewrite.status, 200);
+      assert(aiRewrite.json.data!.rewritten.result.length > 0);
+
+      const aiAnalyze = await apiJson<{ insight: { result: string; messageId: string } }>(
+        baseUrl,
+        `/api/v1/messages/${editMsgId}/ai-analyze`,
+        {
+          method: 'POST',
+          token: linh.token,
+          body: { action: 'explain' },
+        },
+      );
+      assert.equal(aiAnalyze.status, 200);
+      assert.equal(aiAnalyze.json.data!.insight.messageId, editMsgId);
+
+      const aiAsk = await apiJson<{ result: { answer: string; referencedMessageIds: string[] } }>(
+        baseUrl,
+        `/api/v1/conversations/${mlConv.id}/ai-ask`,
+        {
+          method: 'POST',
+          token: linh.token,
+          body: { question: 'Cursor Pagination là gì?' },
+        },
+      );
+      assert.equal(aiAsk.status, 200);
+      assert(aiAsk.json.data!.result.answer.length > 0);
+
+      const aiPoll = await apiJson<{ draft: { question: string; options: string[] } }>(
+        baseUrl,
+        `/api/v1/conversations/${groupConv.id}/ai-poll`,
+        {
+          method: 'POST',
+          token: minh.token,
+          body: { topic: 'Họp nhóm DACS4' },
+        },
+      );
+      assert.equal(aiPoll.status, 200);
+      assert(aiPoll.json.data!.draft.options.length >= 2);
+
+      const aiCopilotOpen = await apiJson<{ conversation: ConversationSummaryDTO }>(
+        baseUrl,
+        '/api/v1/ai/copilot-chat',
+        { method: 'POST', token: regRes.json.data!.token },
+      );
+      assert.equal(aiCopilotOpen.status, 200);
+      assert.equal(aiCopilotOpen.json.data!.conversation.peer?.email, AI_BOT_EMAIL);
+
+      const aiCopilotReply = await apiJson<{ replyMessage: MessageDTO }>(
+        baseUrl,
+        `/api/v1/conversations/${aiCopilotOpen.json.data!.conversation.id}/ai-chat`,
+        {
+          method: 'POST',
+          token: regRes.json.data!.token,
+          body: { prompt: 'Xin chào PulseAI, hãy tóm tắt ngắn cách dùng.' },
+        },
+      );
+      assert.equal(aiCopilotReply.status, 201);
+      assert.equal(aiCopilotReply.json.data!.replyMessage.metadata?.isAiBot, true);
+
+      const botSearch = await apiJson<{ users: Array<{ email: string }> }>(
+        baseUrl,
+        '/api/v1/users/search?q=PulseAI',
+        { token: minh.token },
+      );
+      assert.equal(botSearch.status, 200);
+      assert.equal(
+        botSearch.json.data!.users.some((u) => u.email === AI_BOT_EMAIL),
+        false,
+        'PulseAI bot account must stay excluded from human user search',
+      );
+
+      console.log('✓ 7. Edit, Forward, Audio Upload, Group Poll+Vote, Dice, Secret RPS & PulseAI 2.0 OK');
     } finally {
       sockMinh2.disconnect();
     }
@@ -559,7 +649,6 @@ async function run() {
     if (regUserId) {
       await prisma.conversation.deleteMany({
         where: {
-          type: 'VAULT',
           participants: { some: { userId: regUserId } },
         },
       });

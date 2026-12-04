@@ -43,7 +43,6 @@ export async function cleanupStaleE2EArtifacts(prisma: PrismaClient): Promise<vo
   if (staleUserIds.length > 0) {
     await prisma.conversation.deleteMany({
       where: {
-        type: 'VAULT',
         participants: { some: { userId: { in: staleUserIds } } },
       },
     });

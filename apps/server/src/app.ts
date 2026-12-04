@@ -6,6 +6,7 @@ import { ensureUploadDirs } from './lib/media';
 import { prisma } from './lib/prisma';
 import { errorHandler } from './middlewares/errorHandler';
 import { apiLimiter } from './middlewares/rateLimiter';
+import { aiRoutes } from './routes/ai.routes';
 import { authRoutes } from './routes/auth.routes';
 import { conversationRoutes } from './routes/conversation.routes';
 import { friendRoutes } from './routes/friend.routes';
@@ -58,6 +59,7 @@ export function createApp() {
   });
 
   app.use('/api/v1', apiLimiter);
+  app.use('/api/v1/ai', aiRoutes);
   app.use('/api/v1/auth', authRoutes);
   app.use('/api/v1/users', userRoutes);
   app.use('/api/v1/friends', friendRoutes);
