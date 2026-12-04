@@ -60,12 +60,12 @@ const AI_PROVIDER_CHOICES: Array<{
   desc: string;
 }> = [
   { id: 'auto', title: 'Tự động', desc: 'Nhận diện Gemini / OpenAI Key' },
-  { id: 'gemini', title: 'Google Gemini', desc: 'gemini-2.5-flash / 2.5-pro' },
+  { id: 'gemini', title: 'Google Gemini', desc: 'gemini-3.5-flash-lite / 3.5-flash' },
   { id: 'openai', title: 'OpenAI', desc: 'gpt-4o-mini / gpt-4o' },
 ];
 
 const MODEL_PRESETS: Record<'gemini' | 'openai', string[]> = {
-  gemini: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash'],
+  gemini: ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.6-flash'],
   openai: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini'],
 };
 
@@ -515,7 +515,7 @@ export const SettingsModal: React.FC = () => {
                 placeholder={
                   effectiveTestProvider === 'openai'
                     ? aiStatus?.defaultOpenaiModel || 'gpt-4o-mini'
-                    : aiStatus?.defaultGeminiModel || 'gemini-2.5-flash'
+                    : aiStatus?.defaultGeminiModel || 'gemini-3.5-flash-lite'
                 }
                 className="font-mono text-xs"
               />

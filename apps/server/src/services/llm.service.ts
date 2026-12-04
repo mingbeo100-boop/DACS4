@@ -23,6 +23,11 @@ export interface ResolvedLlmTarget {
 }
 
 const REQUEST_TIMEOUT_MS = 22_000;
+const GEMINI_FALLBACK_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.5-flash',
+  'gemini-3.6-flash',
+] as const;
 
 export function extractRuntimeAiConfig(req: Request): RuntimeAiConfig {
   const rawProvider = req.header('x-ai-provider')?.trim().toLowerCase();
@@ -181,7 +186,7 @@ async function parseUpstreamError(res: Response, provider: string): Promise<stri
   return `${provider} trả về mã lỗi HTTP ${res.status}`;
 }
 
-async function callGemini(params: {
+async function requestGeminiOnce(params: {
   apiKey: string;
   model: string;
   system: string;
@@ -189,7 +194,7 @@ async function callGemini(params: {
   temperature: number;
   maxTokens: number;
   jsonMode: boolean;
-}): Promise<string> {
+}): Promise<{ ok: true; text: string } | { ok: false; status: number; detail: string }> {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     params.model,
   )}:generateContent`;
@@ -206,7 +211,8 @@ async function callGemini(params: {
     ],
     generationConfig: {
       temperature: params.temperature,
-      maxOutputTokens: params.maxTokens,
+      maxOutputTokens:
+        params.maxTokens <= 64 ? params.maxTokens : Math.max(params.maxTokens, 1536),
       ...(params.jsonMode ? { responseMimeType: 'application/json' } : {}),
     },
   };
@@ -233,36 +239,75 @@ async function callGemini(params: {
   }
 
   if (!res.ok) {
-    const detail = await parseUpstreamError(res, 'Gemini');
-    throw new AppError(
-      res.status >= 400 && res.status < 500 ? 400 : 502,
-      'AI_PROVIDER_ERROR',
-      detail,
-    );
+    return {
+      ok: false,
+      status: res.status,
+      detail: await parseUpstreamError(res, 'Gemini'),
+    };
   }
 
   const data = (await res.json()) as {
     candidates?: Array<{
-      content?: { parts?: Array<{ text?: string }> };
+      content?: { parts?: Array<{ text?: string; thought?: boolean }> };
       finishReason?: string;
     }>;
   };
 
   const text =
     data.candidates?.[0]?.content?.parts
-      ?.map((p) => p.text ?? '')
+      ?.filter((p) => !p.thought)
+      .map((p) => p.text ?? '')
       .join('')
       .trim() || '';
 
   if (!text) {
-    throw new AppError(
-      502,
-      'AI_EMPTY_RESPONSE',
-      'Gemini không trả về nội dung văn bản hợp lệ',
-    );
+    return {
+      ok: false,
+      status: 502,
+      detail: 'Gemini không trả về nội dung văn bản hợp lệ',
+    };
   }
 
-  return text;
+  return { ok: true, text };
+}
+
+async function callGemini(params: {
+  apiKey: string;
+  model: string;
+  system: string;
+  prompt: string;
+  temperature: number;
+  maxTokens: number;
+  jsonMode: boolean;
+}): Promise<{ text: string; usedModel: string }> {
+  const candidates = Array.from(
+    new Set([params.model, ...GEMINI_FALLBACK_MODELS]),
+  );
+
+  let lastStatus = 502;
+  let lastDetail = 'Không thể gọi Gemini';
+
+  for (let i = 0; i < candidates.length; i++) {
+    const model = candidates[i];
+    const res = await requestGeminiOnce({ ...params, model });
+    if (res.ok) {
+      return { text: res.text, usedModel: model };
+    }
+    lastStatus = res.status;
+    lastDetail = res.detail;
+
+    // Chi thu model du phong khi gap spike qua tai (503) hoac model cu khong con ho tro (404)
+    const canRetryFallback = res.status === 503 || res.status === 404;
+    if (!canRetryFallback || i === candidates.length - 1) {
+      break;
+    }
+  }
+
+  throw new AppError(
+    lastStatus >= 400 && lastStatus < 500 ? 400 : 502,
+    'AI_PROVIDER_ERROR',
+    lastDetail,
+  );
 }
 
 async function callOpenAI(params: {
@@ -346,31 +391,40 @@ export async function callLiveLlmText(params: {
   const maxTokens = params.maxTokens ?? 1024;
   const jsonMode = params.jsonMode ?? false;
 
-  const text =
-    target.kind === 'gemini'
-      ? await callGemini({
-          apiKey: target.apiKey,
-          model: target.model,
-          system: params.system,
-          prompt: params.prompt,
-          temperature,
-          maxTokens,
-          jsonMode,
-        })
-      : await callOpenAI({
-          apiKey: target.apiKey,
-          model: target.model,
-          system: params.system,
-          prompt: params.prompt,
-          temperature,
-          maxTokens,
-          jsonMode,
-        });
+  if (target.kind === 'gemini') {
+    const res = await callGemini({
+      apiKey: target.apiKey,
+      model: target.model,
+      system: params.system,
+      prompt: params.prompt,
+      temperature,
+      maxTokens,
+      jsonMode,
+    });
+    return {
+      text: res.text,
+      engine: {
+        provider: 'gemini',
+        model: res.usedModel,
+        isLiveLlm: true,
+      },
+    };
+  }
+
+  const text = await callOpenAI({
+    apiKey: target.apiKey,
+    model: target.model,
+    system: params.system,
+    prompt: params.prompt,
+    temperature,
+    maxTokens,
+    jsonMode,
+  });
 
   return {
     text,
     engine: {
-      provider: target.kind,
+      provider: 'openai',
       model: target.model,
       isLiveLlm: true,
     },
@@ -424,32 +478,40 @@ export async function testAiConnection(params: {
   const chosenModel = params.model?.trim() || defaultModel;
   const startedAt = Date.now();
 
-  const text =
-    params.provider === 'gemini'
-      ? await callGemini({
-          apiKey: params.apiKey.trim(),
-          model: chosenModel,
-          system: 'Bạn là trình kiểm tra kết nối. Trả lời cực ngắn.',
-          prompt: 'Trả lời đúng 1 cụm từ: Kết nối OK',
-          temperature: 0,
-          maxTokens: 32,
-          jsonMode: false,
-        })
-      : await callOpenAI({
-          apiKey: params.apiKey.trim(),
-          model: chosenModel,
-          system: 'Bạn là trình kiểm tra kết nối. Trả lời cực ngắn.',
-          prompt: 'Trả lời đúng 1 cụm từ: Kết nối OK',
-          temperature: 0,
-          maxTokens: 32,
-          jsonMode: false,
-        });
+  if (params.provider === 'gemini') {
+    const { text, usedModel } = await callGemini({
+      apiKey: params.apiKey.trim(),
+      model: chosenModel,
+      system: 'Bạn là trình kiểm tra kết nối. Trả lời cực ngắn.',
+      prompt: 'Trả lời đúng 1 cụm từ: Kết nối OK',
+      temperature: 0,
+      maxTokens: 32,
+      jsonMode: false,
+    });
+    return {
+      ok: true,
+      provider: 'gemini',
+      model: usedModel,
+      latencyMs: Math.max(1, Date.now() - startedAt),
+      message: `Kết nối GEMINI (${usedModel}) thành công: "${text.slice(0, 40)}"`,
+    };
+  }
+
+  const text = await callOpenAI({
+    apiKey: params.apiKey.trim(),
+    model: chosenModel,
+    system: 'Bạn là trình kiểm tra kết nối. Trả lời cực ngắn.',
+    prompt: 'Trả lời đúng 1 cụm từ: Kết nối OK',
+    temperature: 0,
+    maxTokens: 32,
+    jsonMode: false,
+  });
 
   return {
     ok: true,
-    provider: params.provider,
+    provider: 'openai',
     model: chosenModel,
     latencyMs: Math.max(1, Date.now() - startedAt),
-    message: `Kết nối ${params.provider.toUpperCase()} (${chosenModel}) thành công: "${text.slice(0, 40)}"`,
+    message: `Kết nối OPENAI (${chosenModel}) thành công: "${text.slice(0, 40)}"`,
   };
 }
